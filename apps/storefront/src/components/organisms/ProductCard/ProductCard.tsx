@@ -18,7 +18,7 @@ export const ProductCard = ({
   className?: string
 }) => {
   const t = useCopy()
-  const { isLoggedIn } = useSession()
+  const { businessConnected } = useSession()
   if (!product) {
     return null
   }
@@ -89,7 +89,7 @@ export const ProductCard = ({
           <div className="w-full">
             <h3 className="heading-sm truncate" data-testid="product-card-title">{product.title}</h3>
             <div className="flex items-center gap-2 mt-2" data-testid="product-card-price">
-              {isLoggedIn ? (
+              {businessConnected ? (
                 <>
                   <p className="font-medium" data-testid="product-card-current-price">{cheapestPrice?.calculated_price}</p>
                   {cheapestPrice?.calculated_price !==

@@ -26,7 +26,7 @@ export default async function ProductPage({
   const { handle, locale } = await params
 
   return (
-    <main className="container">
+    <main>
       <ProductDetailsPage handle={handle} locale={locale} />
     </main>
   )

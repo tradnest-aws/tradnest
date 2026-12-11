@@ -1,3 +1,4 @@
+import { AuthDirectionLock } from "@/components/atoms/AuthDirectionLock/AuthDirectionLock"
 import { Footer, Header } from "@/components/organisms"
 import { checkRegion } from "@/lib/helpers/check-region"
 import { redirect } from "next/navigation"
@@ -18,6 +19,7 @@ export default async function ResetPasswordLayout({
 
   return (
     <>
+      <AuthDirectionLock />
       <Header locale={locale} />
       {children}
       <Footer />
