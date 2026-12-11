@@ -1,14 +1,18 @@
 import type { Metadata } from 'next';
-import { Heebo } from 'next/font/google';
+import { Heebo, IBM_Plex_Sans_Arabic } from 'next/font/google';
 
 import './globals.css';
 
 import { Toaster } from '@medusajs/ui';
 import Head from 'next/head';
+import { headers } from 'next/headers';
 
 import { HtmlLangSetter } from '@/components/atoms/HtmlLangSetter/HtmlLangSetter';
 import { retrieveCart } from '@/lib/data/cart';
 import { retrieveCustomer } from '@/lib/data/customer';
+import { hasConnectedBusinessAccount } from '@/lib/helpers/business-account';
+import { htmlLanguage, isRtlLanguage } from '@/lib/i18n/language';
+import { getStorefrontLanguage } from '@/lib/i18n/language-cookie';
 
 import { Providers } from './providers';
 
@@ -16,6 +20,12 @@ const heebo = Heebo({
   variable: '--font-heebo',
   subsets: ['latin', 'hebrew'],
   weight: ['400', '500', '600', '700', '800']
+});
+
+const arabic = IBM_Plex_Sans_Arabic({
+  variable: '--font-arabic',
+  subsets: ['arabic'],
+  weight: ['400', '500', '600', '700']
 });
 
 export const metadata: Metadata = {
@@ -43,18 +53,21 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [cart, customer] = await Promise.all([
+  const [cart, customer, language, requestHeaders] = await Promise.all([
     retrieveCart(),
-    retrieveCustomer()
+    retrieveCustomer(),
+    getStorefrontLanguage(),
+    headers()
   ]);
-  const htmlLang = 'he-IL';
-  const dir = 'rtl';
+  const authScreen = requestHeaders.get('x-auth-screen') === '1';
+  const htmlLang = authScreen ? 'he-IL' : htmlLanguage(language);
+  const dir = authScreen || isRtlLanguage(language) ? 'rtl' : 'ltr';
 
   return (
     <html
       lang={htmlLang}
       dir={dir}
-      className={heebo.variable}
+      className={`${heebo.variable} ${arabic.variable}`}
     >
       <Head>
         <link
@@ -126,8 +139,13 @@ export default async function RootLayout({
         dir={dir}
         className={`${heebo.className} relative bg-secondary text-secondary antialiased`}
       >
-        <HtmlLangSetter />
-        <Providers cart={cart} isLoggedIn={Boolean(customer)}>
+        <HtmlLangSetter lang={htmlLang} dir={dir} />
+        <Providers
+          cart={cart}
+          isLoggedIn={Boolean(customer)}
+          businessConnected={hasConnectedBusinessAccount(customer)}
+          language={language}
+        >
           {children}
         </Providers>
         <Toaster position={dir === 'rtl' ? 'top-left' : 'top-right'} />

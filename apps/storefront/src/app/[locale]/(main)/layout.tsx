@@ -1,35 +1,52 @@
+import type { ReactNode } from "react"
 import { redirect } from 'next/navigation';
 
-import { Footer, Header } from '@/components/organisms';
+import { MarketFooter, MarketHeader } from '@/components/marketplace/MarketChrome';
+import "@/components/marketplace/marketplace.css";
 import { TalkJsProvider } from '@/components/providers';
+import { buildTradeCategories } from '@/lib/catalog/category-labels';
 import { retrieveCustomer } from '@/lib/data/customer';
+import { hasConnectedBusinessAccount } from '@/lib/helpers/business-account';
 import { checkRegion } from '@/lib/helpers/check-region';
+import { isRtlLanguage } from '@/lib/i18n/language';
+import { getStorefrontLanguage } from '@/lib/i18n/language-cookie';
 
 export default async function RootLayout({
   children,
   params
 }: Readonly<{
-  children: React.ReactNode;
+  children: ReactNode;
   params: Promise<{ locale: string }>;
 }>) {
   const APP_ID = process.env.NEXT_PUBLIC_TALKJS_APP_ID;
   const { locale } = await params;
 
-  const user = await retrieveCustomer();
+  const [user, language] = await Promise.all([
+    retrieveCustomer(),
+    getStorefrontLanguage(),
+  ]);
   const regionCheck = await checkRegion(locale);
 
   if (!regionCheck) {
     return redirect('/');
   }
 
+  const shell = (content: ReactNode) => (
+    <div className={isRtlLanguage(language) ? "az-market rtl" : "az-market"}>
+      <MarketHeader
+        language={language}
+        locale={locale}
+        isLoggedIn={Boolean(user)}
+        businessConnected={hasConnectedBusinessAccount(user)}
+        categories={buildTradeCategories(language)}
+      />
+      {content}
+      <MarketFooter language={language} />
+    </div>
+  );
+
   if (!APP_ID || !user || !user.id || !user.email)
-    return (
-      <>
-        <Header locale={locale} />
-        {children}
-        <Footer />
-      </>
-    );
+    return shell(children);
 
   const userName = [user.first_name, user.last_name].filter(Boolean).join(' ') || 'משתמש';
 
@@ -40,9 +57,7 @@ export default async function RootLayout({
       userName={userName}
       userEmail={user.email}
     >
-      <Header locale={locale} />
-      {children}
-      <Footer />
+      {shell(children)}
     </TalkJsProvider>
   );
 }

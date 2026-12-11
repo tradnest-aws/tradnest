@@ -1,15 +1,11 @@
 "use client"
 
-import { useState } from "react"
-import { useRouter } from "next/navigation"
-
 import { Badge, Button } from "@/components/atoms"
 import { SellerAvatar } from "@/components/cells/SellerAvatar/SellerAvatar"
 import { Modal } from "@/components/molecules/Modal/Modal"
-import { useCartContext, useSession } from "@/components/providers"
+import { useSupplierCart } from "@/components/marketplace/useSupplierCart"
+import { useSession } from "@/components/providers"
 import { convertToLocale } from "@/lib/helpers/money"
-import { cartHasAnotherSeller, isSingleSellerCartError } from "@/lib/helpers/single-seller-cart"
-import { toast } from "@/lib/helpers/toast"
 import { useCopy } from "@/lib/i18n/useCopy"
 import {
   getOfferAmount,
@@ -32,42 +28,28 @@ export const CompareOffersModal = ({
   onClose: () => void
 }) => {
   const t = useCopy()
-  const router = useRouter()
-  const { isLoggedIn } = useSession()
-  const { addToCart, cart } = useCartContext()
-  const [addingId, setAddingId] = useState<string | null>(null)
+  const { isLoggedIn, businessConnected, language } = useSession()
+  const { requestAdd, dialog, isAddingItem } = useSupplierCart({
+    language,
+    locale,
+    businessConnected,
+    isLoggedIn,
+  })
 
   const ranked = rankOffers(offers)
 
   const handleAdd = async (offer: StoreOffer) => {
-    if (!isLoggedIn) {
-      router.push("/login?sessionRequired=true")
-      return
-    }
-    if (cartHasAnotherSeller(cart?.items, offer.seller_id)) {
-      toast.error({
-        title: t.singleSellerCart,
-        description: t.singleSellerCartHint,
-      })
-      return
-    }
-    setAddingId(offer.id)
-    try {
-      await addToCart({ offerId: offer.id, quantity: 1, countryCode: locale })
-      toast.success({ title: t.addedToCart })
-    } catch (error) {
-      toast.error({
-        title: isSingleSellerCartError(error) ? t.singleSellerCart : t.addToCartError,
-        description: isSingleSellerCartError(error)
-          ? t.singleSellerCartHint
-          : t.addToCartErrorHint,
-      })
-    } finally {
-      setAddingId(null)
-    }
+    if (isLoggedIn && businessConnected && !isPurchasable(offer)) return
+    await requestAdd({
+      offerId: offer.id,
+      sellerId: offer.seller_id,
+      sellerName: offer.seller?.name || t.sellerFallback,
+      countryCode: locale,
+    })
   }
 
   return (
+    <>
     <Modal
       heading={t.compareOffersHeading(ranked.length)}
       onClose={onClose}
@@ -116,7 +98,7 @@ export const CompareOffersModal = ({
               </div>
               <div className="flex items-center gap-4 shrink-0">
                 <span className="heading-sm text-primary" data-testid="compare-offer-price">
-                  {!isLoggedIn
+                  {!businessConnected
                     ? t.loginToSeePrice
                     : amount !== null
                     ? convertToLocale({
@@ -128,8 +110,8 @@ export const CompareOffersModal = ({
                 <Button
                   size="small"
                   onClick={() => handleAdd(offer)}
-                  disabled={isLoggedIn && (!buyable || addingId !== null)}
-                  loading={addingId === offer.id}
+                  disabled={isLoggedIn && businessConnected && (!buyable || isAddingItem)}
+                  loading={isAddingItem}
                   data-testid="compare-offer-add-to-cart"
                 >
                   {isLoggedIn ? t.addToCart : t.loginToOrder}
@@ -140,5 +122,7 @@ export const CompareOffersModal = ({
         })}
       </div>
     </Modal>
+    {dialog}
+    </>
   )
 }

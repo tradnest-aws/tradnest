@@ -1,4 +1,4 @@
-import { SellerStorefront } from "@/components/sections/SellerStorefront/SellerStorefront"
+import { SupplierStore } from "@/components/marketplace/SupplierStore"
 import { retrieveCustomer } from "@/lib/data/customer"
 import { listRegions } from "@/lib/data/regions"
 import { getSellerByHandle } from "@/lib/data/seller"
@@ -8,6 +8,8 @@ import {
 } from "@/lib/helpers/hreflang"
 import { decodeSellerHandle } from "@/lib/helpers/seller-handle"
 import { getCopy } from "@/lib/i18n/copy"
+import { getStorefrontLanguage } from "@/lib/i18n/language-cookie"
+import { hasConnectedBusinessAccount } from "@/lib/helpers/business-account"
 import { SellerDTO } from "@mercurjs/types"
 import type { Metadata } from "next"
 import { headers } from "next/headers"
@@ -76,7 +78,7 @@ export default async function SellerPage({
 }) {
   const { handle: rawHandle, locale } = await params
   const handle = decodeSellerHandle(rawHandle)
-  const { page, tab, category } = await searchParams
+  const { category } = await searchParams
 
   const seller = (await getSellerByHandle(handle)) as SellerDTO
 
@@ -92,14 +94,16 @@ export default async function SellerPage({
     )
   }
 
+  const language = await getStorefrontLanguage()
+
   return (
-    <main className="container">
-      <SellerStorefront
+    <main>
+      <SupplierStore
         seller={seller}
         locale={locale}
-        user={user}
-        page={page ? parseInt(page, 10) : 1}
-        tab={tab}
+        language={language}
+        businessConnected={hasConnectedBusinessAccount(user)}
+        isLoggedIn={Boolean(user)}
         category={category}
       />
     </main>

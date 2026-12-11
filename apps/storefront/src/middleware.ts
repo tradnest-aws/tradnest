@@ -158,6 +158,14 @@ export async function middleware(request: NextRequest) {
 
   const requestHeaders = new Headers(request.headers);
   withLocaleHeaders(requestHeaders, DEFAULT_REGION);
+  if (
+    pathnameWithoutLocale === '/login' ||
+    pathnameWithoutLocale === '/register' ||
+    pathnameWithoutLocale === '/forgot-password' ||
+    pathnameWithoutLocale === '/reset-password'
+  ) {
+    requestHeaders.set('x-auth-screen', '1');
+  }
 
   const withCacheCookie = (response: NextResponse) => {
     if (!cacheIdCookie) {

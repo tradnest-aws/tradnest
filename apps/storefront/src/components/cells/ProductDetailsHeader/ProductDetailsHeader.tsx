@@ -20,6 +20,7 @@ import { Chat } from "@/components/organisms/Chat/Chat"
 import { CompareOffersModal } from "@/components/organisms/CompareOffersModal/CompareOffersModal"
 import { RequestQuoteModal } from "@/components/organisms/RequestQuoteModal/RequestQuoteModal"
 import { SellerDTO } from "@mercurjs/types"
+import { hasConnectedBusinessAccount } from "@/lib/helpers/business-account"
 import { cartHasAnotherSeller, isSingleSellerCartError } from "@/lib/helpers/single-seller-cart"
 import { toast } from "@/lib/helpers/toast"
 import { useCartContext } from "@/components/providers"
@@ -61,6 +62,7 @@ export const ProductDetailsHeader = ({
   const [isCompareOpen, setIsCompareOpen] = useState(false)
   const [isQuoteOpen, setIsQuoteOpen] = useState(false)
   const isLoggedIn = Boolean(user)
+  const businessConnected = hasConnectedBusinessAccount(user)
 
   const { cheapestVariant, cheapestPrice } = getProductPrice({
     product,
@@ -185,7 +187,7 @@ export const ProductDetailsHeader = ({
         <div>
           <h1 className="heading-lg text-primary" data-testid="product-title">{product.title}</h1>
           <div className="mt-2 flex flex-col gap-1" data-testid="product-price-container">
-            {!isLoggedIn ? (
+            {!businessConnected ? (
               <span className="label-md text-secondary pt-2 pb-4" data-testid="product-price-login">
                 {t.loginToSeePrice}
               </span>
@@ -202,7 +204,7 @@ export const ProductDetailsHeader = ({
                 {t.noOffers}
               </span>
             )}
-            {isLoggedIn && hasOffer && offerAmount !== null && (
+            {businessConnected && hasOffer && offerAmount !== null && (
               <span className="label-sm text-secondary" data-testid="product-unit-price-hint">
                 {t.bestUnitPrice(offerStock)}
               </span>

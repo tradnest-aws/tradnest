@@ -1,0 +1,574 @@
+/* Marketplace layout adapted from the AZTrade Make. Scoped so sign-in and checkout keep their own chrome. */
+.az-market {
+  color: var(--ink);
+  background: var(--paper);
+  font-family: var(--font-heebo), "Heebo", sans-serif;
+}
+.az-market :where(button, input, select) { font: inherit; }
+.az-market :where(button) { color: inherit; cursor: pointer; }
+html[lang="ar"] .az-market { font-family: var(--font-arabic), "IBM Plex Sans Arabic", sans-serif; }
+.az-market .cart-page {
+  max-width: 760px;
+  margin: 28px auto 72px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--paper);
+  min-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.az-market .cart-page .cart-items { flex: 1; }
+.az-market .product-page { max-width: 1180px; margin: 28px auto 64px; padding: 0 4vw; }
+.az-market .product-page .product-stage {
+  display: grid;
+  grid-template-columns: 44% 56%;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--paper);
+}
+.az-market .product-page .modal-product-image { min-height: 560px; border-radius: 0; }
+@media (max-width: 720px) {
+  .az-market .product-page .product-stage { display: block; }
+  .az-market .product-page .modal-product-image { min-height: 320px; height: 320px; }
+  .az-market .trade-banner { position: static; }
+  .az-market > header { top: 0; }
+}
+
+.az-market {
+  --ink: #17211f;
+  --forest: #173c35;
+  --teal: #23665a;
+  --orange: #ff6b4a;
+  --orange-soft: #fff0eb;
+  --surface: #f5f6f4;
+  --paper: #ffffff;
+  --line: #dfe4e1;
+  --muted: #66726e;
+  --shadow: 0 12px 36px rgba(20, 42, 36, .1);
+}
+.az-market .icon { width: 18px; height: 18px; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.az-market .trade-banner { min-height: 34px; padding: 0 4vw; background: var(--forest); color: white; display: flex; align-items: center; justify-content: space-between; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; }
+.az-market .trade-banner div { display: flex; align-items: center; gap: 14px; }
+.az-market .trade-banner i { width: 1px; height: 12px; background: rgba(255,255,255,.28); }
+.az-market .trade-banner button { border: 0; background: none; padding: 0; color: inherit; text-transform: uppercase; letter-spacing: .1em; font-size: 13px; }
+.az-market .language-select { display: flex; align-items: center; gap: 7px; color: rgba(255,255,255,.72); font-size: 12px; letter-spacing: .08em; }
+.az-market .language-select select { border: 0; outline: 0; background: transparent; color: white; font-size: 13px; cursor: pointer; }
+.az-market .language-select option { color: var(--ink); background: white; }
+.az-market > header { position: relative; z-index: 30; background: var(--paper); box-shadow: 0 1px 0 var(--line); }
+.az-market .market-header { height: 82px; padding: 0 4vw; display: grid; grid-template-columns: 190px minmax(350px, 650px) 1fr; align-items: center; gap: 30px; }
+.az-market .az-logo { width: 146px; height: 67px; border: 0; background: none; padding: 2px 0; display: flex; align-items: center; justify-self: start; }
+.az-market .az-logo img { width: auto; height: auto; max-width: 100%; max-height: 58px; }
+.az-market .brand-logo-svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.az-market .az-symbol { width: 39px; height: 39px; border-radius: 11px; background: var(--orange); display: grid; place-items: center; font: 700 14px inherit; letter-spacing: -.04em; }
+.az-market .global-search { height: 48px; border-radius: 24px; border: 1px solid var(--line); background: var(--surface); display: flex; align-items: center; padding-right: 16px; overflow: hidden; transition: border .2s, box-shadow .2s; }
+.az-market .global-search:focus-within { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(35,102,90,.1); background: var(--paper); }
+.az-market .search-scope { align-self: stretch; padding: 0 14px 0 18px; border: 0; border-right: 1px solid var(--line); background: none; display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; }
+.az-market .search-scope .icon { width: 13px; }
+.az-market .global-search > .icon { margin-left: 13px; color: var(--muted); }
+.az-market .global-search input { flex: 1; min-width: 0; border: 0; outline: 0; padding: 0 10px; background: transparent; font-size: 14px; }
+.az-market .global-search input::placeholder { color: #89938f; }
+.az-market .clear-search { border: 0; background: none; padding: 4px; color: var(--muted); }
+.az-market .clear-search .icon { width: 15px; }
+.az-market .market-actions { justify-self: end; display: flex; align-items: center; gap: 18px; }
+.az-market .market-actions > button { border: 0; background: none; padding: 5px 0; display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.az-market .market-actions > button:hover { color: var(--teal); }
+.az-market .cart-action b { width: 19px; height: 19px; border-radius: 10px; background: var(--orange); color: var(--ink); display: grid; place-items: center; font-size: 12px; }
+.az-market .mobile-menu { display: none; }
+.az-market .market-nav { height: 48px; padding: 0 4vw; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 28px; }
+.az-market .market-nav button { border: 0; background: none; padding: 14px 0; font-size: 13px; font-weight: 500; }
+.az-market .market-nav button:hover { color: var(--teal); }
+.az-market .market-nav .all-categories { align-self: stretch; padding: 0 18px; border-left: 1px solid var(--line); border-right: 1px solid var(--line); display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.az-market .all-categories .icon:last-child { width: 13px; }
+.az-market .market-nav > span { margin-left: auto; color: var(--teal); font-size: 12px; text-transform: uppercase; letter-spacing: .1em; }
+.az-market .mega-menu { position: absolute; top: 130px; left: 4vw; right: 4vw; padding: 25px; background: var(--paper); border-radius: 0 0 18px 18px; box-shadow: 0 20px 45px rgba(16,39,33,.16); border: 1px solid var(--line); border-top: 0; z-index: 40; }
+.az-market .mega-heading { display: flex; justify-content: space-between; align-items: center; padding-bottom: 17px; border-bottom: 1px solid var(--line); font: 600 16px inherit; }
+.az-market .mega-heading button { border: 0; background: none; padding: 4px; }
+.az-market .mega-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 25px; padding-top: 20px; }
+.az-market .mega-group { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.az-market .mega-group > button { border: 0; background: none; padding: 0; color: var(--muted); font-size: 13px; text-align: left; }
+.az-market .mega-group > button:hover { color: var(--teal); }
+.az-market .mega-group .mega-title { width: 100%; margin-bottom: 7px; display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: 8px; color: var(--ink); }
+.az-market .mega-title .icon { width: 14px; }
+.az-market .category-icon { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; color: var(--ink); font-size: 12px; font-weight: 700; }
+.az-market .peach { background: #ffe0d4; }
+.az-market .rose { background: #f7dce8; }
+.az-market .sage { background: #d9e8dc; }
+.az-market .amber { background: #f8e5b8; }
+.az-market .blue { background: #d9e8f1; }
+.az-market .market-hero { max-width: 1400px; margin: 22px auto 0; padding: 0 4vw; display: grid; grid-template-columns: 250px 1fr; gap: 16px; }
+.az-market .hero-categories { border: 1px solid var(--line); border-radius: 18px; background: var(--paper); padding: 17px 10px; }
+.az-market .hero-categories > p { margin: 0 10px 12px; color: var(--muted); font-size: 12px; letter-spacing: .13em; text-transform: uppercase; font-weight: 600; }
+.az-market .hero-categories > button { width: 100%; min-height: 76px; border: 0; border-top: 1px solid var(--line); background: none; padding: 10px; display: grid; grid-template-columns: 38px 1fr auto; align-items: center; gap: 10px; text-align: left; border-radius: 10px; }
+.az-market .hero-categories > button:hover { background: var(--surface); }
+.az-market .hero-categories .category-icon { width: 38px; height: 38px; }
+.az-market .hero-categories b, .az-market .hero-categories small { display: block; }
+.az-market .hero-categories b { font-size: 13px; margin-bottom: 5px; }
+.az-market .hero-categories small { color: var(--muted); font-size: 12px; line-height: 1.4; }
+.az-market .hero-categories button > .icon { width: 13px; color: #9aa19f; }
+.az-market .hero-promo { min-height: 465px; position: relative; overflow: hidden; border-radius: 18px; color: white; }
+.az-market .hero-promo > img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
+.az-market .hero-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(12,31,26,.88), rgba(12,31,26,.2)); }
+.az-market .hero-content { position: relative; z-index: 1; width: 61%; padding: 55px 6%; }
+.az-market .verified-pill { width: max-content; padding: 7px 10px; border-radius: 16px; background: rgba(255,255,255,.16); backdrop-filter: blur(6px); display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; }
+.az-market .verified-pill .icon { width: 12px; }
+.az-market .hero-content h1, .az-market .directory-hero h1, .az-market .store-profile h1, .az-market .section-heading h2, .az-market .join-section h2, .az-market .modal-product-info h2, .az-market .conflict-modal h2, .az-market .cart-header h2, .az-market .empty-state h3, .az-market .empty-cart h3 { margin: 0; font-family: inherit; font-weight: 600; line-height: 1.02; letter-spacing: -.05em; }
+.az-market .hero-content h1 { margin-top: 24px; font-size: clamp(40px, 5vw, 68px); }
+.az-market .hero-content h1 em, .az-market .join-section h2 em { color: var(--orange); font-style: italic; font-weight: 500; }
+.az-market .hero-content > p { margin: 22px 0 27px; max-width: 520px; color: #d2dcda; font-size: 16px; line-height: 1.7; }
+.az-market .primary-button { min-height: 46px; padding: 0 19px; border: 0; border-radius: 11px; background: var(--orange); display: inline-flex; align-items: center; justify-content: center; gap: 22px; color: var(--ink); font-size: 13px; font-weight: 700; box-shadow: 0 6px 14px rgba(255,107,74,.18); }
+.az-market .primary-button:hover { background: #ff8065; transform: translateY(-1px); }
+.az-market .hero-stat { position: absolute; z-index: 1; right: 18px; bottom: 18px; padding: 15px 18px; display: flex; gap: 25px; border-radius: 14px; background: rgba(255,255,255,.94); color: var(--ink); box-shadow: var(--shadow); }
+.az-market .hero-stat div { padding-right: 25px; border-right: 1px solid var(--line); }
+.az-market .hero-stat div:last-child { border: 0; padding: 0; }
+.az-market .hero-stat b, .az-market .hero-stat span { display: block; }
+.az-market .hero-stat b { font: 600 16px inherit; }
+.az-market .hero-stat span { margin-top: 3px; color: var(--muted); font-size: 12px; }
+.az-market .trust-strip { max-width: 1280px; margin: 18px auto 0; padding: 18px 4vw; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.az-market .trust-strip > div { display: flex; align-items: center; gap: 10px; padding: 11px; }
+.az-market .trust-strip > div > span { width: 36px; height: 36px; flex: 0 0 auto; border-radius: 50%; background: #e4f0ed; color: var(--teal); display: grid; place-items: center; }
+.az-market .trust-strip .icon { width: 16px; }
+.az-market .trust-strip b, .az-market .trust-strip small { display: block; }
+.az-market .trust-strip b { font-size: 13px; }
+.az-market .trust-strip small { color: var(--muted); margin-top: 3px; font-size: 12px; }
+.az-market .section-shell { max-width: 1400px; margin: 0 auto; padding: 90px 4vw; }
+.az-market .section-heading { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 35px; }
+.az-market .eyebrow { display: block; margin-bottom: 12px; color: var(--teal); font-size: 12px; font-weight: 700; letter-spacing: .16em; }
+.az-market .section-heading h2, .az-market .join-section h2 { font-size: clamp(37px, 4vw, 54px); }
+.az-market .section-heading p { margin: 10px 0 0; color: var(--muted); font-size: 14px; }
+.az-market .section-heading > button { border: 0; background: none; padding: 8px 0; border-bottom: 1px solid var(--ink); display: flex; gap: 15px; align-items: center; font-size: 13px; font-weight: 600; }
+.az-market .result-count { color: var(--muted); font-size: 13px; }
+.az-market .category-showcase { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.az-market .category-tile { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--paper); transition: box-shadow .2s, transform .2s; }
+.az-market .category-tile:hover { box-shadow: var(--shadow); transform: translateY(-2px); }
+.az-market .category-image { width: 100%; height: 190px; padding: 0; border: 0; background: var(--surface); position: relative; overflow: hidden; }
+.az-market .category-image img { width: 100%; height: 100%; object-fit: cover; transition: transform .4s; }
+.az-market .category-tile:hover img { transform: scale(1.04); }
+.az-market .category-image span { position: absolute; right: 11px; bottom: 11px; padding: 8px 10px; border-radius: 8px; background: rgba(255,255,255,.94); display: flex; gap: 8px; align-items: center; font-size: 12px; font-weight: 600; }
+.az-market .category-image .icon { width: 12px; }
+.az-market .category-tile > div { padding: 17px; display: flex; flex-direction: column; align-items: stretch; }
+.az-market .category-tile h3 { margin: 0 0 11px; font: 600 15px inherit; }
+.az-market .category-tile > div button { padding: 8px 0; border: 0; border-top: 1px solid var(--line); background: none; color: var(--muted); display: flex; justify-content: space-between; font-size: 13px; text-align: left; }
+.az-market .category-tile > div button:hover { color: var(--teal); }
+.az-market .category-tile > div .icon { width: 12px; }
+.az-market .featured-products-section { background: var(--forest); }
+.az-market .featured-products-section .section-shell { padding-top: 78px; padding-bottom: 78px; }
+.az-market .featured-products-section .section-heading h2 { color: var(--paper); }
+.az-market .featured-products-section .section-heading p { color: rgba(255,255,255,.62); }
+.az-market .featured-products-section .eyebrow { color: var(--orange); }
+.az-market .featured-heading-actions { display: flex; align-items: center; gap: 22px; }
+.az-market .featured-explore { padding: 8px 0; border: 0; border-bottom: 1px solid rgba(255,255,255,.55); background: none; color: var(--paper); display: flex; align-items: center; gap: 15px; font-size: 13px; font-weight: 600; }
+.az-market .featured-explore:hover { border-color: var(--orange); color: var(--orange); }
+.az-market .featured-carousel { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 48px) / 4); gap: 16px; overflow-x: auto; overscroll-behavior-inline: contain; scroll-behavior: smooth; scroll-snap-type: inline mandatory; scrollbar-width: none; }
+.az-market .featured-carousel::-webkit-scrollbar { display: none; }
+.az-market .featured-product-card { border-color: rgba(255,255,255,.12); }
+.az-market .featured-carousel .featured-product-card { scroll-snap-align: start; }
+.az-market .featured-product-card .product-image { height: 235px; }
+.az-market .featured-product-card .product-image > small { background: var(--orange); color: var(--ink); }
+.az-market .carousel-controls { display: flex; gap: 7px; }
+.az-market .carousel-controls button { width: 38px; height: 38px; padding: 0; border: 1px solid rgba(255,255,255,.25); border-radius: 50%; background: rgba(255,255,255,.08); color: var(--paper); display: grid; place-items: center; }
+.az-market .carousel-controls button:hover { border-color: var(--orange); background: var(--orange); color: var(--ink); }
+.az-market .carousel-controls .icon { width: 14px; }
+.az-market .carousel-controls button:first-child .icon { transform: rotate(180deg); }
+.az-market .products-area { background: var(--surface); }
+.az-market .products-area .section-shell { padding-top: 85px; }
+.az-market .filter-chips { display: flex; gap: 7px; overflow-x: auto; margin: -10px 0 28px; padding-bottom: 5px; }
+.az-market .filter-chips button { white-space: nowrap; padding: 9px 14px; border-radius: 18px; border: 1px solid var(--line); background: var(--paper); color: var(--muted); font-size: 13px; }
+.az-market .filter-chips button.active { background: var(--forest); color: white; border-color: var(--forest); }
+.az-market .product-browser { display: grid; grid-template-columns: 220px minmax(0, 1fr); align-items: start; gap: 24px; }
+.az-market .catalog-sidebar { position: sticky; top: 18px; overflow: hidden; border: 1px solid var(--line); border-radius: 15px; background: var(--paper); }
+.az-market .filter-title { min-height: 54px; padding: 0 16px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 9px; font-size: 13px; }
+.az-market .filter-title .icon { width: 15px; color: var(--teal); }
+.az-market .filter-group { padding: 17px 14px; border-bottom: 1px solid var(--line); }
+.az-market .filter-group > span { display: block; margin: 0 3px 10px; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.az-market .filter-group > button { width: 100%; min-height: 33px; padding: 0 8px; border: 0; border-radius: 7px; background: none; display: flex; align-items: center; justify-content: space-between; color: var(--muted); text-align: left; font-size: 13px; }
+.az-market .filter-group > button:hover { background: var(--surface); color: var(--ink); }
+.az-market .filter-group > button.active { background: var(--orange-soft); color: var(--ink); font-weight: 600; }
+.az-market .filter-group > button small { color: var(--muted); font-size: 12px; }
+.az-market .subcategory-filter { padding-top: 15px; background: #fafbf9; }
+.az-market .subcategory-filter > button { min-height: 30px; padding-left: 12px; }
+.az-market .price-filter > div { margin: 12px 3px; display: flex; align-items: center; justify-content: space-between; }
+.az-market .price-filter > div b { font-size: 13px; }
+.az-market .price-filter > div small { color: var(--muted); font-size: 12px; }
+.az-market .price-filter input { width: 100%; accent-color: var(--teal); cursor: pointer; }
+.az-market .clear-filter-button { width: calc(100% - 28px); margin: 14px; padding: 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--muted); font-size: 12px; font-weight: 600; }
+.az-market .clear-filter-button:hover { border-color: var(--teal); color: var(--teal); }
+.az-market .catalog-results { min-width: 0; }
+.az-market .catalog-search { height: 48px; margin-bottom: 20px; padding: 0 15px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); display: flex; align-items: center; gap: 10px; transition: border .2s, box-shadow .2s; }
+.az-market .catalog-search:focus-within { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(35,102,90,.1); }
+.az-market .catalog-search > .icon { width: 16px; color: var(--muted); }
+.az-market .catalog-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font-size: 13px; }
+.az-market .catalog-search input::placeholder { color: #89938f; }
+.az-market .catalog-search button { padding: 4px; border: 0; background: none; color: var(--muted); }
+.az-market .catalog-search button .icon { width: 14px; }
+.az-market .pagination { margin-top: 34px; display: flex; align-items: center; justify-content: center; gap: 18px; }
+.az-market .pagination > button { min-height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; }
+.az-market .pagination > button:first-child .icon { transform: rotate(180deg); }
+.az-market .pagination > button:disabled { opacity: .4; cursor: not-allowed; }
+.az-market .pagination > div { display: flex; gap: 5px; }
+.az-market .pagination > div button { width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); font-size: 13px; font-weight: 600; }
+.az-market .pagination > div button.active { border-color: var(--forest); background: var(--forest); color: var(--paper); }
+.az-market .pagination .icon { width: 12px; }
+.az-market .market-product-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.az-market .market-product-card { overflow: hidden; border-radius: 15px; border: 1px solid var(--line); background: var(--paper); box-shadow: 0 2px 5px rgba(17,39,33,.03); transition: transform .2s, box-shadow .2s; }
+.az-market .market-product-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+.az-market .product-click-area { width: 100%; padding: 0; border: 0; background: none; text-align: left; }
+.az-market .product-image { display: block; height: 260px; position: relative; overflow: hidden; background: #eceeeb; }
+.az-market .product-image img { width: 100%; height: 100%; object-fit: cover; transition: transform .4s; }
+.az-market .market-product-card:hover .product-image img { transform: scale(1.035); }
+.az-market .product-image > small { position: absolute; left: 11px; top: 11px; padding: 6px 8px; border-radius: 6px; background: var(--paper); font-size: 12px; font-weight: 700; text-transform: uppercase; box-shadow: 0 3px 8px rgba(0,0,0,.08); }
+.az-market .save-product { position: absolute; right: 11px; top: 11px; width: 32px; height: 32px; border-radius: 50%; background: var(--paper); display: grid; place-items: center; }
+.az-market .save-product .icon { width: 15px; }
+.az-market .product-copy { min-height: 105px; padding: 15px; display: flex; flex-direction: column; align-items: flex-start; }
+.az-market .product-copy > small { color: var(--teal); font-size: 12px; font-weight: 700; letter-spacing: .12em; }
+.az-market .product-copy > b { margin: 7px 0 12px; font: 600 16px inherit; }
+.az-market .product-copy > span { color: var(--muted); font-size: 12px; }
+.az-market .supplier-line { width: calc(100% - 28px); margin: 0 14px; padding: 12px 0; border: 0; border-top: 1px solid var(--line); background: none; display: grid; grid-template-columns: 32px 1fr; align-items: center; gap: 9px; text-align: left; }
+.az-market .supplier-avatar { width: 32px; height: 32px; flex: 0 0 auto; border-radius: 9px; background: var(--forest); color: white; display: grid; place-items: center; font: 700 12px inherit; }
+.az-market .supplier-line b, .az-market .supplier-line small { display: block; }
+.az-market .supplier-line b { font-size: 12px; }
+.az-market .supplier-line b i, .az-market .supplier-card-copy h3 i, .az-market .supplier-detail b i { display: inline-grid; place-items: center; width: 13px; height: 13px; border-radius: 50%; background: #dceee7; color: #34735a; vertical-align: middle; }
+.az-market .supplier-line b i .icon, .az-market .supplier-card-copy h3 i .icon, .az-market .supplier-detail b i .icon { width: 8px; }
+.az-market .supplier-line small { color: var(--muted); margin-top: 4px; font-size: 12px; }
+.az-market .price-row { min-height: 58px; width: 100%; padding: 0 14px; border: 0; border-top: 1px solid var(--line); background: #fafbf9; display: flex; align-items: center; gap: 9px; text-align: left; }
+.az-market .price-row > .icon { width: 14px; color: var(--teal); }
+.az-market .price-row > .icon:last-child { margin-left: auto; }
+.az-market .price-row span b, .az-market .price-row span small { display: block; }
+.az-market .price-row span b { font-size: 13px; }
+.az-market .price-row span small { color: var(--muted); font-size: 12px; margin-top: 3px; }
+.az-market .price-row > span:first-child b { font: 700 16px inherit; }
+.az-market .round-arrow { margin-left: auto; width: 30px; height: 30px; border-radius: 50%; background: var(--orange); display: grid; place-items: center; }
+.az-market .round-arrow .icon { width: 14px; }
+.az-market .empty-state { min-height: 320px; border: 1px dashed #cbd2ce; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--muted); text-align: center; }
+.az-market .empty-state > .icon { width: 34px; height: 34px; }
+.az-market .empty-state h3 { margin: 16px 0 5px; color: var(--ink); }
+.az-market .empty-state p { font-size: 13px; }
+.az-market .empty-state button { border: 0; border-bottom: 1px solid var(--ink); background: none; padding: 7px 0; font-size: 13px; }
+.az-market .supplier-section { padding-top: 90px; }
+.az-market .supplier-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.az-market .supplier-grid article { border: 1px solid var(--line); border-radius: 15px; overflow: hidden; background: var(--paper); }
+.az-market .supplier-cover { height: 105px; display: flex; align-items: center; justify-content: center; }
+.az-market .cover-1 { background: #d9e8df; }
+.az-market .cover-2 { background: #ffe1d7; }
+.az-market .cover-3 { background: #dde7ef; }
+.az-market .cover-4 { background: #eee3ce; }
+.az-market .supplier-cover span { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; background: var(--paper); box-shadow: 0 5px 15px rgba(20,40,34,.1); font: 700 14px inherit; }
+.az-market .supplier-card-copy { padding: 17px; }
+.az-market .supplier-card-copy h3 { margin: 0; font: 600 14px inherit; }
+.az-market .supplier-card-copy > p { color: var(--muted); margin: 5px 0 14px; font-size: 12px; }
+.az-market .supplier-card-copy > div { display: flex; gap: 12px; font-size: 12px; }
+.az-market .supplier-card-copy > div b { color: #9b6b00; }
+.az-market .supplier-card-copy > small { display: block; margin: 10px 0 15px; color: var(--muted); font-size: 12px; }
+.az-market .supplier-card-copy > button { width: 100%; height: 36px; padding: 0 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 600; }
+.az-market .supplier-card-copy > button:hover { border-color: var(--teal); color: var(--teal); }
+.az-market .supplier-card-copy > button .icon { width: 13px; }
+.az-market .home-content.hidden { display: none; }
+.az-market .supplier-directory-page { min-height: 70vh; background: var(--surface); }
+.az-market .directory-hero { background: var(--forest); color: var(--paper); }
+.az-market .directory-hero .section-shell { padding-top: 42px; padding-bottom: 62px; }
+.az-market .directory-hero .eyebrow { margin-top: 55px; color: var(--orange); }
+.az-market .directory-hero h1 { margin-top: 0; font-size: clamp(48px, 6vw, 76px); }
+.az-market .directory-hero p { max-width: 600px; margin: 18px 0 0; color: rgba(255,255,255,.65); font-size: 14px; line-height: 1.7; }
+.az-market .directory-back { padding: 0; border: 0; background: none; color: rgba(255,255,255,.72); display: inline-flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 600; }
+.az-market .directory-back:hover { color: var(--paper); }
+.az-market .directory-back .icon { width: 13px; transform: rotate(180deg); }
+.az-market .directory-content { padding-top: 72px; }
+.az-market .directory-supplier-grid { grid-template-columns: repeat(3, 1fr); }
+.az-market .supplier-store-page { min-height: 70vh; background: var(--surface); }
+.az-market .supplier-store-hero { padding: 32px 4vw 0; background: var(--paper); }
+.az-market .supplier-store-shell { max-width: 1288px; margin: 0 auto; padding: 34px 42px 0; border-radius: 20px 20px 0 0; background: var(--forest); color: var(--paper); }
+.az-market .store-back { padding: 0; border: 0; background: none; color: rgba(255,255,255,.72); display: inline-flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 600; }
+.az-market .store-back:hover { color: var(--paper); }
+.az-market .store-back .icon { width: 13px; transform: rotate(180deg); }
+.az-market .store-profile { min-height: 200px; display: flex; align-items: center; gap: 28px; }
+.az-market .store-profile-logo { width: 104px; height: 104px; flex: 0 0 auto; border-radius: 25px; background: var(--paper); color: var(--forest); display: grid; place-items: center; box-shadow: var(--shadow); font: 700 22px inherit; }
+.az-market .store-profile .verified-pill { background: rgba(255,255,255,.12); }
+.az-market .store-profile h1 { margin-top: 15px; font-size: clamp(42px, 5vw, 68px); }
+.az-market .store-profile p { margin: 11px 0 0; color: rgba(255,255,255,.68); font-size: 14px; }
+.az-market .store-stats { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid rgba(255,255,255,.16); }
+.az-market .store-stats > div { padding: 20px 22px; border-right: 1px solid rgba(255,255,255,.16); }
+.az-market .store-stats > div:first-child { padding-left: 0; }
+.az-market .store-stats > div:last-child { border: 0; }
+.az-market .store-stats small, .az-market .store-stats b { display: block; }
+.az-market .store-stats small { color: rgba(255,255,255,.6); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+.az-market .store-stats b { margin-top: 6px; font-size: 14px; }
+.az-market .store-catalog { padding-top: 75px; }
+.az-market .join-section { margin-top: 30px; padding: 75px 8vw; min-height: 390px; background: #dfe9e5; display: grid; grid-template-columns: 1.3fr 1fr; align-items: center; gap: 70px; }
+.az-market .join-section .az-symbol { margin-bottom: 20px; }
+.az-market .join-section > div:last-child p { color: var(--muted); max-width: 440px; font-size: 14px; line-height: 1.7; }
+.az-market footer { padding: 60px 5vw 25px; background: var(--ink); color: white; display: grid; grid-template-columns: 2fr repeat(3, 1fr); gap: 35px; }
+.az-market .footer-brand { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.az-market .footer-brand .brand-logo-svg { width: 142px; height: 76px; padding: 5px 9px; border-radius: 10px; background: white; }
+.az-market .footer-brand small { display: block; color: #7f8b87; font-size: 12px; }
+.az-market footer > div:not(.footer-brand) { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.az-market footer > div > b { margin-bottom: 7px; font-size: 12px; letter-spacing: .13em; text-transform: uppercase; }
+.az-market footer > div > button { border: 0; background: none; padding: 0; color: #8f9b97; font-size: 13px; }
+.az-market footer > div > button:hover { color: var(--orange); }
+.az-market footer > p { grid-column: 1 / -1; margin: 35px 0 0; padding-top: 20px; border-top: 1px solid rgba(255,255,255,.1); color: #68736f; font-size: 12px; }
+.az-market .modal-backdrop { position: fixed; inset: 0; z-index: 100; padding: 20px; background: rgba(11,27,23,.68); backdrop-filter: blur(7px); display: grid; place-items: center; }
+.az-market .modal-close { position: absolute; right: 14px; top: 14px; z-index: 2; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--paper); display: grid; place-items: center; box-shadow: 0 3px 12px rgba(0,0,0,.1); }
+.az-market .product-modal { width: min(980px, 100%); max-height: 92vh; overflow: auto; position: relative; border-radius: 20px; background: var(--paper); display: grid; grid-template-columns: 44% 56%; box-shadow: 0 25px 70px rgba(0,0,0,.25); animation: modal-in .22s ease-out; }
+@keyframes modal-in { from { opacity: 0; transform: translateY(10px); } }
+.az-market .modal-product-image { min-height: 650px; position: relative; background: var(--surface); overflow: hidden; border-radius: 20px 0 0 20px; }
+.az-market .modal-product-image img { width: 100%; height: 100%; object-fit: cover; }
+.az-market .modal-product-image > span { position: absolute; left: 16px; top: 16px; padding: 7px 10px; border-radius: 7px; background: var(--paper); font-size: 12px; font-weight: 700; text-transform: uppercase; }
+.az-market .modal-product-info { padding: 48px 40px 35px; }
+.az-market .modal-breadcrumb { color: var(--muted); font-size: 12px; }
+.az-market .modal-brand { margin: 28px 0 7px; color: var(--teal); font-size: 12px; font-weight: 700; letter-spacing: .13em; }
+.az-market .modal-product-info h2 { font-size: 38px; }
+.az-market .product-description { color: var(--muted); font-size: 14px; line-height: 1.7; }
+.az-market .supplier-detail { margin: 22px 0; padding: 14px; border-radius: 12px; background: var(--surface); display: grid; grid-template-columns: 38px 1fr auto; align-items: center; gap: 11px; }
+.az-market .supplier-detail .supplier-avatar { width: 38px; height: 38px; }
+.az-market .supplier-detail small, .az-market .supplier-detail b, .az-market .supplier-detail span { display: block; }
+.az-market .supplier-detail small { color: var(--muted); font-size: 12px; letter-spacing: .11em; }
+.az-market .supplier-detail b { margin: 4px 0; font-size: 13px; }
+.az-market .supplier-detail span { color: var(--muted); font-size: 12px; }
+.az-market .supplier-detail > button { border: 0; background: none; display: flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 600; }
+.az-market .supplier-detail > button .icon { width: 12px; }
+.az-market .trade-facts { display: grid; grid-template-columns: repeat(3, 1fr); padding: 17px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.az-market .trade-facts > div { padding: 0 13px; border-right: 1px solid var(--line); }
+.az-market .trade-facts > div:first-child { padding-left: 0; }
+.az-market .trade-facts > div:last-child { border: 0; }
+.az-market .trade-facts small, .az-market .trade-facts b { display: block; }
+.az-market .trade-facts small { color: var(--muted); font-size: 12px; letter-spacing: .1em; }
+.az-market .trade-facts b { margin-top: 5px; font-size: 13px; }
+.az-market .modal-buy { margin-top: 20px; padding: 16px; border-radius: 13px; background: var(--orange-soft); display: flex; align-items: center; justify-content: space-between; }
+.az-market .modal-buy small, .az-market .modal-buy b, .az-market .modal-buy span { display: block; }
+.az-market .modal-buy small { font-size: 12px; letter-spacing: .11em; }
+.az-market .modal-buy b { margin: 3px 0; font: 700 24px inherit; }
+.az-market .modal-buy span { color: var(--muted); font-size: 12px; }
+.az-market .locked-cta { width: 100%; min-height: 67px; margin-top: 20px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--orange-soft); display: flex; align-items: center; gap: 11px; text-align: left; }
+.az-market .locked-cta > .icon { color: var(--teal); }
+.az-market .locked-cta > .icon:last-child { margin-left: auto; }
+.az-market .locked-cta b, .az-market .locked-cta small { display: block; }
+.az-market .locked-cta b { font-size: 13px; }
+.az-market .locked-cta small { color: var(--muted); margin-top: 3px; font-size: 12px; }
+.az-market .cart-rule { display: flex; align-items: flex-start; gap: 8px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.az-market .cart-rule .icon { flex: 0 0 auto; width: 13px; }
+.az-market .account-backdrop { z-index: 110; }
+.az-market .account-modal, .az-market .conflict-modal { width: min(460px, 100%); position: relative; padding: 38px; border-radius: 18px; background: var(--paper); box-shadow: 0 25px 70px rgba(0,0,0,.25); animation: modal-in .22s ease-out; }
+.az-market .account-modal .az-symbol { margin-bottom: 22px; }
+.az-market .account-modal h2, .az-market .conflict-modal h2 { font-size: 34px; }
+.az-market .account-modal > p, .az-market .conflict-modal > p { color: var(--muted); font-size: 14px; line-height: 1.7; }
+.az-market .account-modal form { margin: 23px 0 12px; display: grid; gap: 13px; }
+.az-market .account-modal label { font-size: 12px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; }
+.az-market .account-modal input { width: 100%; height: 47px; margin-top: 7px; padding: 0 13px; border: 1px solid var(--line); border-radius: 9px; outline: none; }
+.az-market .account-modal input:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(35,102,90,.1); }
+.az-market .account-modal small { color: #8b9491; font-size: 12px; }
+.az-market .conflict-modal { text-align: center; }
+.az-market .conflict-icon { width: 52px; height: 52px; margin: 0 auto 18px; border-radius: 50%; background: var(--orange-soft); color: var(--orange); display: grid; place-items: center; }
+.az-market .supplier-switch { margin: 23px 0; display: grid; grid-template-columns: 1fr 30px 1fr; align-items: center; }
+.az-market .supplier-switch > div { display: flex; flex-direction: column; align-items: center; }
+.az-market .supplier-switch .supplier-avatar { margin-bottom: 8px; }
+.az-market .supplier-switch small { color: var(--muted); font-size: 12px; }
+.az-market .supplier-switch b { margin-top: 3px; font-size: 12px; }
+.az-market .supplier-switch > .icon { color: var(--muted); }
+.az-market .conflict-modal .primary-button { width: 100%; }
+.az-market .text-button { margin-top: 10px; border: 0; background: none; padding: 8px; font-size: 13px; font-weight: 600; }
+.az-market .drawer-backdrop { position: fixed; inset: 0; z-index: 90; pointer-events: none; background: rgba(11,27,23,0); transition: background .25s; }
+.az-market .drawer-backdrop.open { pointer-events: auto; background: rgba(11,27,23,.58); }
+.az-market .cart-drawer { position: absolute; top: 0; right: 0; bottom: 0; width: min(500px, 100%); background: var(--paper); display: flex; flex-direction: column; transform: translateX(100%); transition: transform .28s ease; }
+.az-market .drawer-backdrop.open .cart-drawer { transform: translateX(0); }
+.az-market .cart-header { padding: 25px; display: flex; justify-content: space-between; border-bottom: 1px solid var(--line); }
+.az-market .cart-header span { color: var(--teal); font-size: 12px; font-weight: 700; letter-spacing: .13em; }
+.az-market .cart-header h2 { margin-top: 5px; font-size: 29px; }
+.az-market .cart-header button { border: 0; background: none; padding: 5px; }
+.az-market .cart-supplier { margin: 17px 20px 0; padding: 13px; border-radius: 12px; background: var(--surface); display: grid; grid-template-columns: 38px 1fr auto; align-items: center; gap: 10px; }
+.az-market .cart-supplier .supplier-avatar { width: 38px; height: 38px; }
+.az-market .cart-supplier small, .az-market .cart-supplier b, .az-market .cart-supplier div span { display: block; }
+.az-market .cart-supplier small { color: var(--muted); font-size: 12px; letter-spacing: .1em; }
+.az-market .cart-supplier b { margin: 3px 0; font-size: 13px; }
+.az-market .cart-supplier div span { color: var(--muted); font-size: 12px; }
+.az-market .cart-supplier > i { width: 21px; height: 21px; border-radius: 50%; background: #dceee7; color: #34735a; display: grid; place-items: center; }
+.az-market .cart-supplier > i .icon { width: 11px; }
+.az-market .cart-items { flex: 1; overflow-y: auto; padding: 5px 20px; }
+.az-market .cart-item { padding: 15px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 75px 1fr auto; gap: 12px; }
+.az-market .cart-item img { width: 75px; height: 90px; border-radius: 9px; object-fit: cover; }
+.az-market .cart-item > div { display: flex; flex-direction: column; align-items: flex-start; }
+.az-market .cart-item small { color: var(--teal); font-size: 12px; letter-spacing: .1em; }
+.az-market .cart-item > div > b { margin: 5px 0; font-size: 13px; }
+.az-market .cart-item > div > span { color: var(--muted); font-size: 12px; }
+.az-market .cart-item > strong { font-size: 13px; }
+.az-market .quantity { margin-top: auto; border: 1px solid var(--line); border-radius: 7px; display: flex; align-items: center; overflow: hidden; }
+.az-market .quantity button { width: 25px; height: 25px; border: 0; background: var(--surface); display: grid; place-items: center; }
+.az-market .quantity .icon { width: 11px; }
+.az-market .quantity b { width: 24px; text-align: center; font-size: 12px; }
+.az-market .cart-summary { padding: 20px; border-top: 1px solid var(--line); box-shadow: 0 -6px 20px rgba(18,40,34,.05); }
+.az-market .cart-summary p { display: flex; justify-content: space-between; margin: 0 0 10px; font-size: 13px; }
+.az-market .cart-summary .primary-button { width: 100%; margin-top: 8px; }
+.az-market .cart-summary > small { display: block; margin-top: 10px; color: var(--muted); font-size: 12px; text-align: center; }
+.az-market .empty-cart { flex: 1; padding: 45px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+.az-market .empty-cart > .icon { width: 42px; height: 42px; color: #96a19d; }
+.az-market .empty-cart h3 { margin: 18px 0 6px; }
+.az-market .empty-cart p { max-width: 280px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.az-market.rtl { text-align: right; }
+.az-market.rtl .icon-arrow { transform: rotate(180deg); }
+.az-market.rtl .mega-group > button, .az-market.rtl .hero-categories > button, .az-market.rtl .product-click-area, .az-market.rtl .supplier-line, .az-market.rtl .price-row, .az-market.rtl .locked-cta { text-align: right; }
+.az-market.rtl .market-nav > span, .az-market.rtl .round-arrow, .az-market.rtl .price-row > .icon:last-child { margin-right: auto; margin-left: 0; }
+.az-market.rtl .market-nav > span { margin-left: 0; }
+.az-market.rtl .modal-close { right: auto; left: 14px; }
+.az-market.rtl .product-image > small { right: 11px; left: auto; }
+.az-market.rtl .save-product { right: auto; left: 11px; }
+.az-market.rtl .cart-drawer { right: auto; left: 0; transform: translateX(-100%); }
+.az-market.rtl .drawer-backdrop.open .cart-drawer { transform: translateX(0); }
+.az-market.rtl .supplier-detail > button .icon, .az-market.rtl .section-heading > button .icon { flex: 0 0 auto; }
+.az-market.rtl .search-scope { border-right: 0; border-left: 1px solid var(--line); }
+.az-market.rtl .global-search > .icon { margin-right: 13px; margin-left: 0; }
+.az-market.rtl .hero-shade { background: linear-gradient(270deg, rgba(12,31,26,.88), rgba(12,31,26,.2)); }
+.az-market.rtl .category-image span { right: auto; left: 11px; }
+.az-market.rtl .carousel-controls button:first-child .icon { transform: none; }
+.az-market.rtl .carousel-controls button:last-child .icon { transform: rotate(180deg); }
+.az-market.rtl .directory-back .icon { transform: none; }
+.az-market.rtl .filter-group > button { text-align: right; }
+.az-market.rtl .subcategory-filter > button { padding-right: 12px; padding-left: 8px; }
+.az-market.rtl .pagination > button:first-child .icon { transform: none; }
+.az-market.rtl .pagination > button:last-child .icon { transform: rotate(180deg); }
+.az-market.rtl .store-back .icon { transform: none; }
+.az-market.rtl .store-stats > div { border-right: 0; border-left: 1px solid rgba(255,255,255,.16); }
+.az-market.rtl .store-stats > div:first-child { padding-left: 22px; padding-right: 0; }
+.az-market.rtl .store-stats > div:last-child { border: 0; }
+@media (max-width: 1050px) {
+.az-market .market-header { grid-template-columns: 145px 1fr auto; }
+.az-market .market-actions button span { display: none; }
+.az-market .market-nav { gap: 18px; }
+.az-market .market-hero { grid-template-columns: 210px 1fr; }
+.az-market .hero-categories > button { min-height: 69px; }
+.az-market .market-product-grid, .az-market .supplier-grid { grid-template-columns: repeat(2, 1fr); }
+.az-market .directory-supplier-grid { grid-template-columns: repeat(2, 1fr); }
+.az-market .featured-carousel { grid-auto-columns: calc((100% - 16px) / 2); }
+.az-market .product-browser { grid-template-columns: 200px minmax(0, 1fr); gap: 18px; }
+.az-market .category-showcase { grid-template-columns: repeat(2, 1fr); }
+.az-market .mega-grid { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 720px) {
+.az-market .trade-banner > span { display: none; }
+.az-market .trade-banner { justify-content: center; }
+.az-market .market-header { height: 72px; padding: 0 17px; grid-template-columns: auto 1fr auto; gap: 11px; }
+.az-market .mobile-menu { display: flex; flex-direction: column; gap: 5px; padding: 6px; border: 0; background: none; }
+.az-market .mobile-menu span { width: 20px; height: 1px; background: var(--ink); }
+.az-market .az-logo { width: 84px; height: 56px; }
+.az-market .global-search { position: absolute; top: 80px; right: 17px; bottom: -48px; left: 17px; z-index: 2; }
+.az-market .search-scope { display: none; }
+.az-market .market-actions { gap: 12px; }
+.az-market .market-actions > button:nth-child(2) { display: none; }
+.az-market .market-nav { position: absolute; top: 126px; left: 0; right: 0; height: auto; padding: 17px 25px; background: var(--paper); flex-direction: column; align-items: flex-start; transform: scaleY(0); transform-origin: top; opacity: 0; transition: .2s; }
+.az-market .market-nav.mobile-open { transform: scaleY(1); opacity: 1; }
+.az-market .market-nav .all-categories { padding: 10px 0; border: 0; }
+.az-market .market-nav > span { margin: 10px 0 0; }
+.az-market .mega-menu { display: none; }
+.az-market .market-hero { padding: 0 17px; margin-top: 75px; grid-template-columns: 1fr; }
+.az-market .hero-categories { display: none; }
+.az-market .hero-promo { min-height: 590px; }
+.az-market .hero-shade { background: linear-gradient(0deg, rgba(12,31,26,.9), rgba(12,31,26,.15)); }
+.az-market .hero-content { position: absolute; left: 24px; right: 24px; bottom: 110px; width: auto; padding: 0; }
+.az-market .hero-content h1 { font-size: 40px; }
+.az-market .hero-stat { left: 13px; right: 13px; bottom: 13px; justify-content: space-around; gap: 10px; }
+.az-market .hero-stat div { padding-right: 10px; }
+.az-market .trust-strip { grid-template-columns: 1fr 1fr; padding: 18px 17px; }
+.az-market .section-shell { padding: 70px 17px; }
+.az-market .section-heading { display: block; }
+.az-market .section-heading > button { margin-top: 20px; }
+.az-market .featured-heading-actions { margin-top: 22px; justify-content: space-between; }
+.az-market .featured-carousel { grid-auto-columns: calc(100% - 34px); }
+.az-market .result-count { display: block; margin-top: 12px; }
+.az-market .product-browser { grid-template-columns: 1fr; }
+.az-market .directory-hero .section-shell { padding-top: 30px; padding-bottom: 48px; }
+.az-market .directory-hero .eyebrow { margin-top: 40px; }
+.az-market .directory-hero h1 { font-size: 46px; }
+.az-market .catalog-sidebar { position: static; }
+.az-market .filter-group:not(.price-filter) { display: flex; flex-wrap: wrap; gap: 5px; }
+.az-market .filter-group:not(.price-filter) > span { width: 100%; }
+.az-market .filter-group:not(.price-filter) > button { width: auto; min-height: 34px; padding: 0 11px; border: 1px solid var(--line); gap: 8px; }
+.az-market .pagination { gap: 8px; }
+.az-market .pagination > button span { display: none; }
+.az-market .category-showcase { grid-template-columns: 1fr; }
+.az-market .market-product-grid, .az-market .supplier-grid { grid-template-columns: 1fr; }
+.az-market .product-image { height: 360px; }
+.az-market .supplier-store-hero { padding: 18px 17px 0; }
+.az-market .supplier-store-shell { padding: 24px 20px 0; }
+.az-market .store-profile { min-height: 230px; align-items: flex-start; justify-content: center; flex-direction: column; gap: 17px; }
+.az-market .store-profile-logo { width: 76px; height: 76px; border-radius: 19px; font-size: 16px; }
+.az-market .store-profile h1 { font-size: 38px; }
+.az-market .store-stats { grid-template-columns: 1fr 1fr; }
+.az-market .store-stats > div { padding: 16px 10px; border-bottom: 1px solid rgba(255,255,255,.16); }
+.az-market .store-stats > div:nth-child(2) { border-right: 0; }
+.az-market .store-stats > div:nth-last-child(-n+2) { border-bottom: 0; }
+.az-market.rtl .store-stats > div:nth-child(2) { border-left: 0; }
+.az-market .join-section { padding: 65px 25px; grid-template-columns: 1fr; gap: 25px; }
+.az-market footer { padding: 50px 25px 22px; grid-template-columns: 1fr 1fr; }
+.az-market .footer-brand { grid-column: 1 / -1; margin-bottom: 15px; }
+.az-market .product-modal { display: block; }
+.az-market .modal-product-image { min-height: 350px; height: 350px; border-radius: 20px 20px 0 0; }
+.az-market .modal-product-info { padding: 30px 22px; }
+.az-market .modal-product-info h2 { font-size: 31px; }
+.az-market .supplier-detail { grid-template-columns: 38px 1fr; }
+.az-market .supplier-detail > button { grid-column: 2; }
+.az-market .modal-buy { align-items: flex-start; gap: 15px; flex-direction: column; }
+.az-market .modal-buy .primary-button { width: 100%; }
+.az-market .account-modal, .az-market .conflict-modal { padding: 32px 22px; }
+}
+
+.az-market > header { position: sticky; top: 0; z-index: 40; background: var(--paper); }
+.az-market .product-image img,
+.az-market .modal-product-image img,
+.az-market .cart-item img { object-fit: contain; background: #eceeeb; }
+.az-market .hero-promo > img { object-fit: cover; background: none; }
+.az-market .price-row,
+.az-market .locked-cta,
+.az-market .supplier-line,
+.az-market .product-click-area,
+.az-market .trade-banner a,
+.az-market .market-nav a,
+.az-market .mega-menu a,
+.az-market footer a,
+.az-market .section-heading a,
+.az-market .featured-explore,
+.az-market .directory-back,
+.az-market .store-back { text-decoration: none; color: inherit; }
+.az-market .market-nav a { padding: 14px 0; font-size: 13px; font-weight: 500; }
+.az-market .market-nav a:hover,
+.az-market .mega-group > a:hover { color: var(--teal); }
+.az-market footer > div > a { border: 0; background: none; padding: 0; color: #8f9b97; font-size: 13px; }
+.az-market footer > div > a:hover { color: var(--orange); }
+.az-market .mega-group > a { border: 0; background: none; padding: 0; color: var(--muted); font-size: 13px; }
+.az-market .search-scope { text-decoration: none; color: inherit; }
+.az-market .hero-categories > a {
+  width: 100%;
+  min-height: 76px;
+  border-top: 1px solid var(--line);
+  padding: 10px;
+  display: grid;
+  grid-template-columns: 38px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  border-radius: 10px;
+  text-decoration: none;
+  color: inherit;
+}
+.az-market .hero-categories > a:hover { background: var(--surface); }
+.az-market .hero-categories > a b,
+.az-market .hero-categories > a small { display: block; }
+.az-market .hero-categories > a b { font-size: 13px; margin-bottom: 5px; }
+.az-market .hero-categories > a small { color: var(--muted); font-size: 12px; line-height: 1.4; }
+.az-market .category-tile > div a {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  text-decoration: none;
+}
+.az-market .category-tile > div a:hover { color: var(--teal); }
+.az-market .section-heading > a {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--ink);
+  display: inline-flex;
+  gap: 15px;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 600;
+}
+.az-market a.primary-button { text-decoration: none; }
+.az-market .hero-promo img { object-fit: cover; }
