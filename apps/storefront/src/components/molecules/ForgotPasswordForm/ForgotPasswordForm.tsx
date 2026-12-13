@@ -58,7 +58,7 @@ const Form = () => {
 
   return (
     <div
-      className="mx-auto mt-6 w-full max-w-xl space-y-4 rounded-sm border p-4"
+      className="mx-auto mt-[calc(2rem+8px)] w-full max-w-xl space-y-4 rounded-sm border p-4"
       data-testid="forgot-password-form-container"
     >
       <h1 className="heading-md my-0 mb-2 uppercase text-primary">{t.forgotTitle}</h1>
