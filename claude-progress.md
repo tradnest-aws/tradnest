@@ -8,6 +8,7 @@ session detail aggressively. The per-spec source of truth lives in
 
 - **Repository root**: `/workspace`
 - **Current branch**: `cursor/aztrade-make-storefront-e7d3` (base `cursor/aztrade-b2b-storefront`)
+- **2026-12-13.** The register card (`register-form-container`) keeps its 32px top margin and adds 8px (`mt-[calc(2rem+8px)]`, 40px). Login, forgot-password, and reset use different cards and were left as they are.
 - **2026-12-13.** Login, register, forgot-password, and reset-password reuse the homepage header: the category menu and the Hebrew / English / Arabic switch, with the same open and close behavior. The auth forms stay Hebrew and keep their current layout.
 - **2026-12-11.** Storefront home, catalog, product, supplier directory, supplier store, and cart use the AZTrade marketplace layout. Hebrew is the default and the page is RTL; English and Arabic use the same language switch. Live trade categories and real offers stay. Wholesale prices stay hidden until `company_name` is set. A second supplier asks before the cart is replaced.
 - **Current version**: `2.3.2-canary.4`
