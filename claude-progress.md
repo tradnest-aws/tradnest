@@ -8,7 +8,8 @@ session detail aggressively. The per-spec source of truth lives in
 
 - **Repository root**: `/workspace`
 - **Current branch**: `cursor/aztrade-make-storefront-e7d3` (base `cursor/aztrade-b2b-storefront`)
-- **2026-12-11.** Storefront home, catalog, product, supplier directory, supplier store, and cart use the AZTrade marketplace layout. Hebrew is the default and the page is RTL; English and Arabic use the same language switch. Live trade categories and real offers stay. Sign-in and sign-up are unchanged. Wholesale prices stay hidden until `company_name` is set. A second supplier asks before the cart is replaced.
+- **2026-12-13.** Login, register, forgot-password, and reset-password reuse the homepage header: the category menu and the Hebrew / English / Arabic switch, with the same open and close behavior. The auth forms stay Hebrew and keep their current layout.
+- **2026-12-11.** Storefront home, catalog, product, supplier directory, supplier store, and cart use the AZTrade marketplace layout. Hebrew is the default and the page is RTL; English and Arabic use the same language switch. Live trade categories and real offers stay. Wholesale prices stay hidden until `company_name` is set. A second supplier asks before the cart is replaced.
 - **Current version**: `2.3.2-canary.4`
 - **Standard startup path**: `bun install && bun run dev`
 - **Standard verification path**: `bun run build`, `bun run lint` (oxlint),

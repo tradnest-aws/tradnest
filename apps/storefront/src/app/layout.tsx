@@ -5,7 +5,6 @@ import './globals.css';
 
 import { Toaster } from '@medusajs/ui';
 import Head from 'next/head';
-import { headers } from 'next/headers';
 
 import { HtmlLangSetter } from '@/components/atoms/HtmlLangSetter/HtmlLangSetter';
 import { retrieveCart } from '@/lib/data/cart';
@@ -53,15 +52,13 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [cart, customer, language, requestHeaders] = await Promise.all([
+  const [cart, customer, language] = await Promise.all([
     retrieveCart(),
     retrieveCustomer(),
-    getStorefrontLanguage(),
-    headers()
+    getStorefrontLanguage()
   ]);
-  const authScreen = requestHeaders.get('x-auth-screen') === '1';
-  const htmlLang = authScreen ? 'he-IL' : htmlLanguage(language);
-  const dir = authScreen || isRtlLanguage(language) ? 'rtl' : 'ltr';
+  const htmlLang = htmlLanguage(language);
+  const dir = isRtlLanguage(language) ? 'rtl' : 'ltr';
 
   return (
     <html
