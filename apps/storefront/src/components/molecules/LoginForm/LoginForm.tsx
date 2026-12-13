@@ -94,7 +94,7 @@ const Form = () => {
       className="container"
       data-testid="login-page"
     >
-      <div className="mx-auto mt-6 w-full max-w-xl space-y-4">
+      <div className="mx-auto mt-[calc(2rem+8px)] w-full max-w-xl space-y-4">
         {authMessage && (
           <Alert
             title={authMessage}
