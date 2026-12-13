@@ -49,7 +49,7 @@ export function MarketHome({
         </div>
         <div className="hero-promo">
           <Image
-            src="/images/hero/Image.jpg"
+            src="/images/hero/wholesale-handshake.jpg"
             alt=""
             fill
             priority

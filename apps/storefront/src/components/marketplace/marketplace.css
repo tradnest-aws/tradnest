@@ -108,7 +108,7 @@ html[lang="ar"] .az-market { font-family: var(--font-arabic), "IBM Plex Sans Ara
 .az-market .hero-categories small { color: var(--muted); font-size: 12px; line-height: 1.4; }
 .az-market .hero-categories button > .icon { width: 13px; color: #9aa19f; }
 .az-market .hero-promo { min-height: 465px; position: relative; overflow: hidden; border-radius: 18px; color: white; }
-.az-market .hero-promo > img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
+.az-market .hero-promo > img { position: absolute; width: 100%; height: 100%; object-fit: cover; object-position: 32% center; }
 .az-market .hero-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(12,31,26,.88), rgba(12,31,26,.2)); }
 .az-market .hero-content { position: relative; z-index: 1; width: 61%; padding: 55px 6%; }
 .az-market .verified-pill { width: max-content; padding: 7px 10px; border-radius: 16px; background: rgba(255,255,255,.16); backdrop-filter: blur(6px); display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; }
@@ -571,4 +571,4 @@ html[lang="ar"] .az-market { font-family: var(--font-arabic), "IBM Plex Sans Ara
   font-weight: 600;
 }
 .az-market a.primary-button { text-decoration: none; }
-.az-market .hero-promo img { object-fit: cover; }
+.az-market .hero-promo img { object-fit: cover; object-position: 32% center; }
