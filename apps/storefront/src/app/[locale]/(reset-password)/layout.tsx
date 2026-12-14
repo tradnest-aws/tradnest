@@ -1,4 +1,5 @@
-import { Footer, Header } from "@/components/organisms"
+import { AuthChrome } from "@/components/marketplace/AuthChrome"
+import { Footer } from "@/components/organisms"
 import { checkRegion } from "@/lib/helpers/check-region"
 import { redirect } from "next/navigation"
 
@@ -18,8 +19,7 @@ export default async function ResetPasswordLayout({
 
   return (
     <>
-      <Header locale={locale} />
-      {children}
+      <AuthChrome locale={locale}>{children}</AuthChrome>
       <Footer />
     </>
   )

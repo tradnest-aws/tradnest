@@ -16,7 +16,7 @@ export default async function ResetPasswordPage({
 
   return (
     <main className="container flex justify-center py-16">
-      <Card className="w-full max-w-lg">
+      <Card className="mt-[calc(2rem+8px)] w-full max-w-lg">
         <ProfilePasswordForm token={token} />
       </Card>
     </main>

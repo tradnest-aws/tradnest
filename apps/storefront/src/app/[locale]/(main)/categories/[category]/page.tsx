@@ -1,6 +1,9 @@
 import { ProductListingSkeleton } from "@/components/organisms/ProductListingSkeleton/ProductListingSkeleton"
-import { CategoryCatalog } from "@/components/sections/CategoryCatalog/CategoryCatalog"
+import { CatalogBrowser } from "@/components/marketplace/CatalogBrowser"
 import { findAztradeCategory } from "@/lib/catalog/aztrade-categories"
+import { categoryLabel } from "@/lib/catalog/category-labels"
+import { getStorefrontLanguage } from "@/lib/i18n/language-cookie"
+import { loadMarketplace } from "@/lib/catalog/load-market"
 import { getCategoryByHandle, collectCategorySubtreeIds } from "@/lib/data/categories"
 import { Suspense } from "react"
 
@@ -32,10 +35,16 @@ export async function generateMetadata({
   const protocol = headersList.get("x-forwarded-proto") || "https"
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || `${protocol}://${host}`
 
-  const cat = await getCategoryByHandle(categoryHandle)
-  if (!cat) {
+  const language = await getStorefrontLanguage()
+  const aztrade = findAztradeCategory(categoryHandle)
+  const cat = await getCategoryByHandle(categoryHandle).catch(() => null)
+  const trade = aztrade?.child || aztrade?.parent
+  if (!cat && !trade) {
     return {}
   }
+  const categoryName = trade
+    ? categoryLabel(trade.handle, trade.name, language)
+    : cat?.name || categoryHandle
 
   let locales: string[] = []
   try {
@@ -51,9 +60,9 @@ export async function generateMetadata({
     locales,
   })
 
-  const title = `${cat.name} Category`
-  const description = `${cat.name} Category - ${
-    process.env.NEXT_PUBLIC_SITE_NAME || "Storefront"
+  const title = categoryName
+  const description = `${categoryName} - ${
+    process.env.NEXT_PUBLIC_SITE_NAME || "AZTrade"
   }`
 
   return {
@@ -85,18 +94,31 @@ async function Category({
   searchParams: Promise<{ page?: string }>
 }) {
   const { category: categoryHandle, locale } = await params
-  const { page } = await searchParams
+  void searchParams
   const aztrade = findAztradeCategory(categoryHandle)
 
   if (aztrade) {
+    const language = await getStorefrontLanguage()
+    const market = await loadMarketplace(locale, language)
     return (
-      <main className="container" data-testid="aztrade-category-page">
-        <h1 className="heading-xl">{aztrade.child?.name || aztrade.parent.name}</h1>
-        <CategoryCatalog
-          parent={aztrade.parent}
-          selected={aztrade.child?.handle}
-          locale={locale}
-          page={Number(page) || 1}
+      <main data-testid="aztrade-category-page">
+        <CatalogBrowser
+          listings={market.listings}
+          categories={market.categories}
+          language={language}
+          businessConnected={market.businessConnected}
+          isLoggedIn={Boolean(market.customer)}
+          initialCategory={aztrade.child?.handle || aztrade.parent.handle}
+          eyebrow={categoryLabel(
+            aztrade.parent.handle,
+            aztrade.parent.name,
+            language
+          )}
+          heading={categoryLabel(
+            (aztrade.child || aztrade.parent).handle,
+            (aztrade.child || aztrade.parent).name,
+            language
+          )}
         />
       </main>
     )

@@ -4,12 +4,11 @@ import Image from "next/image"
 import { useState } from "react"
 
 import { Button } from "@/components/atoms"
-import { toast } from "@/lib/helpers/toast"
+import { useSupplierCart } from "@/components/marketplace/useSupplierCart"
 import LocalizedClientLink from "@/components/molecules/LocalizedLink/LocalizedLink"
 import { RequestQuoteModal } from "@/components/organisms/RequestQuoteModal/RequestQuoteModal"
 import { useCartContext, useSession } from "@/components/providers"
 import { getOfferAmount, getOfferCurrency, getOfferStock, type StoreOffer } from "@/lib/helpers/buybox"
-import { cartHasAnotherSeller, isSingleSellerCartError } from "@/lib/helpers/single-seller-cart"
 import { convertToLocale } from "@/lib/helpers/money"
 import { cn } from "@/lib/utils"
 import { useCopy } from "@/lib/i18n/useCopy"
@@ -31,8 +30,14 @@ export const OfferCard = ({
 }) => {
   const t = useCopy()
   const router = useRouter()
-  const { isLoggedIn } = useSession()
-  const { addToCart, onAddToCart, cart, isAddingItem } = useCartContext()
+  const { isLoggedIn, businessConnected, language } = useSession()
+  const { cart, isAddingItem } = useCartContext()
+  const { requestAdd, dialog } = useSupplierCart({
+    language,
+    locale,
+    businessConnected,
+    isLoggedIn,
+  })
   const [isQuoteOpen, setIsQuoteOpen] = useState(false)
 
   const product = offer.product
@@ -59,49 +64,13 @@ export const OfferCard = ({
   const isAddToCartDisabled = !stock || isStockMaxLimitReached
 
   const handleAddToCart = async () => {
-    if (!isLoggedIn) {
-      router.push("/login?sessionRequired=true")
-      return
-    }
-    if (isAddToCartDisabled) return
-
-    if (cartHasAnotherSeller(cart?.items, offer.seller_id)) {
-      toast.error({
-        title: t.singleSellerCart,
-        description: t.singleSellerCartHint,
-      })
-      return
-    }
-
-    const total = amount ?? 0
-    const subtotal =
-      offer.calculated_price?.calculated_amount_without_tax ?? total
-
-    onAddToCart(
-      {
-        thumbnail: product?.thumbnail || "",
-        product_title: product?.title,
-        quantity: 1,
-        subtotal,
-        total,
-        tax_total: total - subtotal,
-        variant_id: offer.variant_id,
-        product_id: offer.product_id,
-        metadata: { offer_id: offer.id, seller_id: offer.seller_id },
-      },
-      currency
-    )
-
-    try {
-      await addToCart({ offerId: offer.id, quantity: 1, countryCode: locale })
-    } catch (error) {
-      toast.error({
-        title: isSingleSellerCartError(error) ? t.singleSellerCart : t.addToCartError,
-        description: isSingleSellerCartError(error)
-          ? t.singleSellerCartHint
-          : t.addToCartErrorHint,
-      })
-    }
+    if (isLoggedIn && businessConnected && isAddToCartDisabled) return
+    await requestAdd({
+      offerId: offer.id,
+      sellerId: offer.seller_id,
+      sellerName: offer.seller?.name || t.sellerFallback,
+      countryCode: locale,
+    })
   }
 
   return (
@@ -147,7 +116,7 @@ export const OfferCard = ({
           <div className="flex flex-col gap-1 mt-2" data-testid="offer-card-price">
             {sellerPage ? (
               <>
-                {displayPrice ? (
+                {businessConnected && displayPrice ? (
                   <p className="font-medium" data-testid="offer-card-current-price">
                     {displayPrice}
                   </p>
@@ -156,7 +125,7 @@ export const OfferCard = ({
                   {stock > 0 ? t.inStockCount(stock) : t.outOfStock}
                 </p>
               </>
-            ) : isLoggedIn && displayPrice ? (
+            ) : businessConnected && displayPrice ? (
               <p className="font-medium" data-testid="offer-card-current-price">
                 {displayPrice}
               </p>
@@ -211,6 +180,7 @@ export const OfferCard = ({
           />
         ) : null}
       </div>
+      {dialog}
     </div>
   )
 }

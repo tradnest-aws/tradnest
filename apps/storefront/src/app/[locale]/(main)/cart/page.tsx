@@ -1,8 +1,8 @@
-import { Cart } from '@/components/sections';
+import { MarketCartView } from '@/components/marketplace/MarketCartView';
 import { Metadata } from 'next';
-import { Suspense } from 'react';
-import { headers } from 'next/headers';
-import { DEFAULT_STOREFRONT_LOCALE, getCopy } from '@/lib/i18n/copy';
+import { retrieveCustomer } from '@/lib/data/customer';
+import { hasConnectedBusinessAccount } from '@/lib/helpers/business-account';
+import { getStorefrontLanguage } from '@/lib/i18n/language-cookie';
 
 export const metadata: Metadata = {
   title: 'עגלה',
@@ -11,14 +11,17 @@ export const metadata: Metadata = {
 };
 
 export default async function CartPage() {
-  const t = getCopy(
-    (await headers()).get('x-locale') || DEFAULT_STOREFRONT_LOCALE
-  );
+  const [language, customer] = await Promise.all([
+    getStorefrontLanguage(),
+    retrieveCustomer().catch(() => null),
+  ]);
   return (
-    <main className='container grid grid-cols-12'>
-      <Suspense fallback={<>{t.loading}</>}>
-        <Cart />
-      </Suspense>
+    <main>
+      <MarketCartView
+        language={language}
+        businessConnected={hasConnectedBusinessAccount(customer)}
+        isLoggedIn={Boolean(customer)}
+      />
     </main>
   );
 }

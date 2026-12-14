@@ -53,6 +53,9 @@ async function querySellersWithContact(
   return basic.sellers;
 }
 
+export const listStorefrontSellers = async (): Promise<SellerDTO[]> =>
+  querySellersWithContact({ limit: 100 })
+
 export const getSellerByHandle = async (
   handle: string
 ): Promise<SellerDTO | null> => {

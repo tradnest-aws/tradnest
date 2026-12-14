@@ -1,4 +1,4 @@
-import { CategoryCatalog } from "@/components/sections/CategoryCatalog/CategoryCatalog"
+import { CatalogBrowser } from "@/components/marketplace/CatalogBrowser"
 import { headers } from "next/headers"
 import type { Metadata } from "next"
 import { listRegions } from "@/lib/data/regions"
@@ -7,6 +7,8 @@ import {
   getStorefrontLocales,
 } from "@/lib/helpers/hreflang"
 import { getCopy } from "@/lib/i18n/copy"
+import { getStorefrontLanguage } from "@/lib/i18n/language-cookie"
+import { loadMarketplace } from "@/lib/catalog/load-market"
 
 export const revalidate = 60
 
@@ -61,16 +63,23 @@ export default async function AllCategories({
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ page?: string }>
+  searchParams: Promise<{ page?: string; q?: string }>
 }) {
   const { locale } = await params
-  const { page } = await searchParams
-  const t = getCopy(locale)
+  const { q } = await searchParams
+  const language = await getStorefrontLanguage()
+  const market = await loadMarketplace(locale, language)
 
   return (
-    <main className="container" data-testid="aztrade-category-page">
-      <h1 className="heading-xl">{t.allProducts}</h1>
-      <CategoryCatalog locale={locale} page={Number(page) || 1} />
+    <main data-testid="aztrade-category-page">
+      <CatalogBrowser
+        listings={market.listings}
+        categories={market.categories}
+        language={language}
+        businessConnected={market.businessConnected}
+        isLoggedIn={Boolean(market.customer)}
+        initialQuery={q || ""}
+      />
     </main>
   )
 }

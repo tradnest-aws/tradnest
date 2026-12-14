@@ -7,7 +7,8 @@ import { getAuthHeaders } from "./cookies"
 import { listOffersResult } from "./offers"
 import { getRegion } from "./regions"
 
-const CATEGORY_FIELDS = "+product.categories.id,+product.categories.handle"
+const CATEGORY_FIELDS =
+  "+product.categories.id,+product.categories.handle,+seller.name,+seller.handle,+seller.address.city"
 const PAGE_SIZE = 50
 
 export type SellerCatalogOffer = StoreOffer & {

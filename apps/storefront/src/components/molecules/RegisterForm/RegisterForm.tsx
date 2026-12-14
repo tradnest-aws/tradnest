@@ -90,7 +90,7 @@ const Form = () => {
 
   return (
     <main className="container" data-testid="register-page">
-      <Container className="border max-w-xl mx-auto mt-8 p-4" data-testid="register-form-container">
+      <Container className="border max-w-xl mx-auto mt-[calc(2rem+8px)] p-4" data-testid="register-form-container">
         <h1 className="heading-md text-primary uppercase mb-8">
           {t.registerTitle}
         </h1>

@@ -1,11 +1,4 @@
-import {
-  BannerSection,
-  Hero,
-  HomeCategories,
-  HomeProductSection,
-  HomeStats,
-  HowProcurementWorksSection,
-} from "@/components/sections"
+import { MarketHome } from "@/components/marketplace/MarketHome"
 
 import type { Metadata } from "next"
 import { headers } from "next/headers"
@@ -16,7 +9,9 @@ import {
   getStorefrontLocales,
   toHreflang,
 } from "@/lib/helpers/hreflang"
-import { getCopy } from "@/lib/i18n/copy"
+import { getMarketCopy } from "@/lib/i18n/market-copy"
+import { getStorefrontLanguage } from "@/lib/i18n/language-cookie"
+import { loadMarketplace } from "@/lib/catalog/load-market"
 import { publicPageUrl } from "@/lib/helpers/locale-path"
 
 const DEFAULT_SITE_NAME = "AZTrade"
@@ -27,7 +22,7 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>
 }): Promise<Metadata> {
   const { locale } = await params
-  const t = getCopy(locale)
+  const t = getMarketCopy(await getStorefrontLanguage())
 
   const headersList = await headers()
   const host = headersList.get("host")
@@ -102,7 +97,8 @@ export default async function Home({
   params: Promise<{ locale: string }>
 }) {
   const { locale } = await params
-  const t = getCopy(locale)
+  const language = await getStorefrontLanguage()
+  const market = await loadMarketplace(locale, language)
 
   const headersList = await headers()
   const host = headersList.get("host")
@@ -112,14 +108,7 @@ export default async function Home({
   const siteName = process.env.NEXT_PUBLIC_SITE_NAME || DEFAULT_SITE_NAME
 
   return (
-    <main className="flex w-full flex-col gap-10 lg:gap-14 items-stretch text-primary">
-      <link
-        rel="preload"
-        as="image"
-        href="/images/hero/Image.jpg"
-        imageSrcSet="/images/hero/Image.jpg 700w"
-        imageSizes="(min-width: 1024px) 50vw, 100vw"
-      />
+    <main>
       <Script
         id="ld-org"
         type="application/ld+json"
@@ -147,20 +136,14 @@ export default async function Home({
         }}
       />
 
-      <Hero
-        image="/images/hero/Image.jpg"
-        heading={t.heroHeading}
-        paragraph={t.heroParagraph}
-        buttons={[
-          { label: t.heroCatalog, path: "/categories" },
-          { label: t.heroSeller, path: "/join-as-seller" },
-        ]}
+      <MarketHome
+        listings={market.listings}
+        suppliers={market.suppliers}
+        categories={market.categories}
+        language={language}
+        businessConnected={market.businessConnected}
+        isLoggedIn={Boolean(market.customer)}
       />
-      <HomeStats />
-      <HomeCategories heading={t.byCategory} locale={locale} />
-      <HomeProductSection heading={t.featured} locale={locale} home />
-      <BannerSection />
-      <HowProcurementWorksSection />
     </main>
   )
 }
