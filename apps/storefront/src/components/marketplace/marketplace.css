@@ -512,6 +512,7 @@ html[lang="ar"] .az-market { font-family: var(--font-arabic), "IBM Plex Sans Ara
 .az-market .mobile-menu span { width: 20px; height: 1px; background: var(--ink); }
 .az-market .az-logo { width: 84px; height: 56px; }
 .az-market .global-search { position: absolute; top: 80px; right: 17px; bottom: -48px; left: 17px; z-index: 2; }
+.az-market .cart-layout { margin-top: 75px; }
 .az-market .search-scope { display: none; }
 .az-market .market-actions { gap: 12px; }
 .az-market .market-actions > button:nth-child(2) { display: none; }
