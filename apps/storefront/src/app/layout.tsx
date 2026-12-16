@@ -4,6 +4,7 @@ import { Heebo, IBM_Plex_Sans_Arabic } from 'next/font/google';
 import './globals.css';
 
 import { Toaster } from '@medusajs/ui';
+import { Toaster as AppToaster } from 'sonner';
 import Head from 'next/head';
 
 import { HtmlLangSetter } from '@/components/atoms/HtmlLangSetter/HtmlLangSetter';
@@ -147,6 +148,7 @@ export default async function RootLayout({
           {children}
         </Providers>
         <Toaster position={dir === 'rtl' ? 'top-left' : 'top-right'} />
+        <AppToaster position={dir === 'rtl' ? 'top-left' : 'top-right'} />
       </body>
     </html>
   );

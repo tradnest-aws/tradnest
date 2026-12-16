@@ -1,7 +1,5 @@
 'use client';
 
-import { useState } from 'react';
-
 import { zodResolver } from '@hookform/resolvers/zod';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -36,7 +34,6 @@ export const LoginForm = () => {
 
 const Form = () => {
   const t = useCopy();
-  const [submitError, setSubmitError] = useState<string | null>(null);
   const {
     handleSubmit,
     register,
@@ -56,7 +53,6 @@ const Form = () => {
     const outcome = resolveLoginSubmit(res, t.genericError);
 
     if (outcome.type === 'continue') {
-      setSubmitError(null);
       try {
         await transferCart();
         await restoreActiveOrder();
@@ -67,19 +63,10 @@ const Form = () => {
       return;
     }
 
-    setSubmitError(outcome.message);
     toast.error({ title: outcome.message });
   };
 
-  const clearApiError = () => {
-    if (!submitError) return;
-    setSubmitError(null);
-  };
-
   const getAuthMessage = () => {
-    if (submitError) {
-      return submitError;
-    }
     if (isSessionExpired) {
       return t.sessionExpired;
     }
@@ -120,22 +107,15 @@ const Form = () => {
                 placeholder={t.emailPlaceholder}
                 error={errors.email as FieldError}
                 data-testid="login-email-input"
-                {...register('email', {
-                  onChange: clearApiError
-                })}
+                {...register('email')}
               />
               <LabeledInput
                 label={t.passwordLabel}
                 placeholder={t.passwordPlaceholder}
                 type="password"
-                error={
-                  (errors.password as FieldError) ||
-                  (submitError ? ({ message: submitError } as FieldError) : undefined)
-                }
+                error={errors.password as FieldError}
                 data-testid="login-password-input"
-                {...register('password', {
-                  onChange: clearApiError
-                })}
+                {...register('password')}
               />
             </div>
 
@@ -150,6 +130,7 @@ const Form = () => {
             <Button
               className="mt-8 w-full uppercase"
               disabled={isSubmitting}
+              loading={isSubmitting}
               data-testid="login-submit-button"
             >
               {t.login}
