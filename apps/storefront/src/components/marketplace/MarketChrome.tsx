@@ -116,9 +116,11 @@ export function MarketHeader({
               <span>{t.saved}</span>
             </LocalizedClientLink>
             <LocalizedClientLink href="/cart" className="cart-action">
-              <Icon name="bag" />
+              <span className="cart-bag">
+                <Icon name="bag" />
+                <b>{count}</b>
+              </span>
               <span>{t.cart}</span>
-              <b>{count}</b>
             </LocalizedClientLink>
           </div>
         </div>

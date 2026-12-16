@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation"
 
 import LocalizedClientLink from "@/components/molecules/LocalizedLink/LocalizedLink"
 import { useCartContext } from "@/components/providers"
-import { activateOpenOrder, discardOpenOrder } from "@/lib/data/cart"
+import { activateOpenOrder, discardOpenOrder, placeOrder } from "@/lib/data/cart"
 import { sellerInitials } from "@/lib/catalog/market-listing"
 import { convertToLocale } from "@/lib/helpers/money"
 import type { ParkedOrderSummary } from "@/lib/helpers/open-orders"
@@ -45,6 +45,7 @@ export function MarketCartView({
   const router = useRouter()
   const { cart, updateCartItem, removeCartItem } = useCartContext()
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [placing, setPlacing] = useState(false)
   const items = (cart?.items ?? []) as CartLine[]
   const seller = items.find((item) => item.offer?.seller?.name)?.offer?.seller
   const currency = cart?.currency_code || "ils"
@@ -66,6 +67,34 @@ export function MarketCartView({
       toast.error({ title: t.addFailed })
     } finally {
       setBusyId(null)
+    }
+  }
+
+  const place = async () => {
+    if (!isLoggedIn) {
+      router.push("/login?sessionRequired=true")
+      return
+    }
+    if (!businessConnected) {
+      router.push("/user/settings")
+      return
+    }
+    setPlacing(true)
+    try {
+      const res = await placeOrder()
+      if (!res?.ok) {
+        const err = res?.error
+        const message = err instanceof Error ? err.message : t.addFailed
+        toast.error({ title: message })
+        setPlacing(false)
+      }
+    } catch (error) {
+      const digest = (error as { digest?: string })?.digest
+      if (typeof digest === "string" && digest.startsWith("NEXT_REDIRECT")) {
+        throw error
+      }
+      toast.error({ title: t.addFailed })
+      setPlacing(false)
     }
   }
 
@@ -206,23 +235,15 @@ export function MarketCartView({
                 <span>{t.subtotal}</span>
                 <b>{money(cart?.item_subtotal || 0) || t.connectPrice}</b>
               </p>
-              <p>
-                <span>{t.delivery}</span>
-                <span>{t.checkout}</span>
-              </p>
-              <LocalizedClientLink
-                href={
-                  businessConnected
-                    ? "/checkout?step=address"
-                    : isLoggedIn
-                      ? "/user/settings"
-                      : "/login?sessionRequired=true"
-                }
+              <button
+                type="button"
                 className="primary-button"
                 data-testid="checkout-active-order"
+                disabled={placing}
+                onClick={place}
               >
-                {t.checkout} <Icon name="arrow" />
-              </LocalizedClientLink>
+                {t.placeOrder} <Icon name="arrow" />
+              </button>
               {showSidebar ? <small>{t.checkoutActiveOnly}</small> : null}
               <small>{t.oneInvoice}</small>
             </div>
