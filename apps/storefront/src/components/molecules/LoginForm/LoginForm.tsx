@@ -8,9 +8,12 @@ import { FieldError, FieldValues, FormProvider, useForm, useFormContext } from '
 import { Button } from '@/components/atoms';
 import { Alert } from '@/components/atoms/Alert/Alert';
 import { LabeledInput } from '@/components/cells';
+import { useSession } from '@/components/providers';
 import { restoreActiveOrder } from '@/lib/data/cart';
 import { login, transferCart } from '@/lib/data/customer';
 import { toast } from '@/lib/helpers/toast';
+import { getMarketCopy } from '@/lib/i18n/market-copy';
+import Spinner from '@/icons/spinner';
 
 import { LoginFormData, loginFormSchema } from './schema';
 import { resolveLoginSubmit } from './login-submit';
@@ -34,6 +37,8 @@ export const LoginForm = () => {
 
 const Form = () => {
   const t = useCopy();
+  const { language } = useSession();
+  const market = getMarketCopy(language);
   const {
     handleSubmit,
     register,
@@ -128,12 +133,18 @@ const Form = () => {
             </Link>
 
             <Button
-              className="mt-8 w-full uppercase"
+              className="mt-8 inline-flex w-full items-center justify-center uppercase !bg-[#ff6b4a] !text-[#17211f] hover:!bg-[#ff8065] active:!bg-[#ff6b4a] disabled:!bg-[#ff6b4a] disabled:!text-[#17211f]"
               disabled={isSubmitting}
-              loading={isSubmitting}
               data-testid="login-submit-button"
             >
-              {t.login}
+              {isSubmitting ? (
+                <span className="inline-flex items-center justify-center gap-2">
+                  <Spinner color="#17211f" />
+                  {market.attemptingLogin}
+                </span>
+              ) : (
+                t.login
+              )}
             </Button>
           </form>
         </div>
@@ -148,7 +159,7 @@ const Form = () => {
           >
             <Button
               variant="tonal"
-              className="mt-8 flex w-full justify-center uppercase"
+              className="mt-8 flex w-full justify-center uppercase !bg-black !text-white hover:!bg-neutral-800 active:!bg-black"
             >
               {t.createBuyerAccount}
             </Button>
