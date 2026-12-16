@@ -511,12 +511,12 @@ html[lang="ar"] .az-market { font-family: var(--font-arabic), "IBM Plex Sans Ara
 .az-market .mobile-menu { display: flex; flex-direction: column; gap: 5px; padding: 6px; border: 0; background: none; }
 .az-market .mobile-menu span { width: 20px; height: 1px; background: var(--ink); }
 .az-market .az-logo { width: 84px; height: 56px; }
-.az-market .global-search { position: absolute; top: 80px; right: 17px; bottom: -48px; left: 17px; z-index: 2; }
+.az-market .global-search { position: absolute; top: 114px; right: 17px; bottom: -48px; left: 17px; z-index: 2; }
 .az-market .cart-layout { margin-top: 75px; }
 .az-market .search-scope { display: none; }
 .az-market .market-actions { gap: 12px; }
 .az-market .market-actions > button:nth-child(2) { display: none; }
-.az-market .market-nav { position: absolute; top: 126px; left: 0; right: 0; height: auto; padding: 17px 25px; background: var(--paper); flex-direction: column; align-items: flex-start; transform: scaleY(0); transform-origin: top; opacity: 0; transition: .2s; }
+.az-market .market-nav { position: absolute; top: 160px; left: 0; right: 0; height: auto; padding: 17px 25px; background: var(--paper); flex-direction: column; align-items: flex-start; transform: scaleY(0); transform-origin: top; opacity: 0; transition: .2s; }
 .az-market .market-nav.mobile-open { transform: scaleY(1); opacity: 1; }
 .az-market .market-nav .all-categories { padding: 10px 0; border: 0; }
 .az-market .market-nav > span { margin: 10px 0 0; }

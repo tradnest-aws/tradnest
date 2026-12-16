@@ -52,30 +52,30 @@ export function MarketHeader({
 
   return (
     <>
-      <div className="trade-banner">
-        <span>{t.wholesaleVerified}</span>
-        <div>
-          <label className="language-select">
-            <span>{t.language}</span>
-            <select
-              value={language}
-              aria-label={t.language}
-              onChange={(event) => changeLanguage(event.target.value)}
-            >
-              <option value="he">עברית</option>
-              <option value="en">English</option>
-              <option value="ar">العربية</option>
-            </select>
-          </label>
-          <i />
-          <LocalizedClientLink href="/register">{t.join}</LocalizedClientLink>
-          <i />
-          <LocalizedClientLink href={accountHref}>
-            {businessConnected ? t.account : t.connect}
-          </LocalizedClientLink>
-        </div>
-      </div>
       <header>
+        <div className="trade-banner">
+          <span>{t.wholesaleVerified}</span>
+          <div>
+            <label className="language-select">
+              <span>{t.language}</span>
+              <select
+                value={language}
+                aria-label={t.language}
+                onChange={(event) => changeLanguage(event.target.value)}
+              >
+                <option value="he">עברית</option>
+                <option value="en">English</option>
+                <option value="ar">العربية</option>
+              </select>
+            </label>
+            <i />
+            <LocalizedClientLink href="/register">{t.join}</LocalizedClientLink>
+            <i />
+            <LocalizedClientLink href={accountHref}>
+              {businessConnected ? t.account : t.connect}
+            </LocalizedClientLink>
+          </div>
+        </div>
         <div className="market-header">
           <button
             className="mobile-menu"
