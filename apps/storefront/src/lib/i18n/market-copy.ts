@@ -91,7 +91,7 @@ const he = {
   discardOrder: "מחיקה",
   openOrderItems: (count: number) => `${count} פריטים`,
   checkoutActiveOnly:
-    "התשלום שולח רק את ההזמנה הפתוחה הזו. שאר ההזמנות הפתוחות נשמרות.",
+    "ביצוע ההזמנה מתבצע רק עבור ההזמנה הפתוחה הזו. שאר ההזמנות הפתוחות נשמרות.",
   parkedToast: (name: string) =>
     name
       ? `ההזמנה מאת ${name} נשמרה כהזמנה פתוחה`
@@ -245,7 +245,7 @@ const en: typeof he = {
   discardOrder: "Discard",
   openOrderItems: (count: number) => `${count} items`,
   checkoutActiveOnly:
-    "Checkout places only this open order. Your other open orders stay saved.",
+    "Placing the order applies only to this open order. Your other open orders stay saved.",
   parkedToast: (name: string) =>
     name ? `${name} was saved as an open order` : "The current order was saved",
   addFailed: "Could not add to this order",
@@ -399,7 +399,7 @@ const ar: typeof he = {
   discardOrder: "حذف",
   openOrderItems: (count: number) => `${count} عناصر`,
   checkoutActiveOnly:
-    "إتمام الدفع يرسل هذا الطلب المفتوح فقط. بقية الطلبات المفتوحة تبقى محفوظة.",
+    "تنفيذ الطلب يتم لهذا الطلب المفتوح فقط. بقية الطلبات المفتوحة تبقى محفوظة.",
   parkedToast: (name: string) =>
     name ? `تم حفظ طلب ${name} كطلب مفتوح` : "تم حفظ الطلب الحالي كطلب مفتوح",
   addFailed: "تعذرت الإضافة إلى الطلب",

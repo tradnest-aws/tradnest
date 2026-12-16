@@ -134,7 +134,8 @@ html[lang="ar"] .az-market { font-family: var(--font-arabic), "IBM Plex Sans Ara
 .az-market .global-search input::placeholder { color: #89938f; }
 .az-market .clear-search { border: 0; background: none; padding: 4px; color: var(--muted); }
 .az-market .clear-search .icon { width: 15px; }
-.az-market .market-actions { justify-self: end; display: flex; align-items: center; gap: 18px; }
+.az-market .market-actions { justify-self: end; display: flex; align-items: flex-start; gap: 18px; }
+.az-market .market-actions > a { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; text-decoration: none; color: inherit; }
 .az-market .market-actions > button { border: 0; background: none; padding: 5px 0; display: flex; align-items: center; gap: 6px; font-size: 13px; }
 .az-market .market-actions > button:hover { color: var(--teal); }
 .az-market .cart-action { display: flex; flex-direction: column; align-items: center; gap: 2px; text-decoration: none; color: inherit; }
