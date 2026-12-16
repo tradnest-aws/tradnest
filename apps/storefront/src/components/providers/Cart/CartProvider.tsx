@@ -116,22 +116,29 @@ export function CartProvider({ cart, children }: CartProviderProps) {
   const addToCart = async ({
     offerId,
     quantity,
-    countryCode
+    countryCode,
+    sellerId,
+    sellerName
   }: {
     offerId: string;
     quantity: number;
     countryCode: string;
+    sellerId?: string;
+    sellerName?: string;
   }) => {
     setIsAddingItem(true);
     setIsUpdating(true);
 
     try {
-      await apiAddToCart({
+      const result = await apiAddToCart({
         offerId,
         quantity,
-        countryCode
+        countryCode,
+        sellerId,
+        sellerName
       });
       await refreshCart();
+      return result;
     } catch (error) {
       console.error('Error adding product to cart:', error);
       await refreshCart();

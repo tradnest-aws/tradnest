@@ -39,7 +39,7 @@ export function TradeBuyBox({
   packSize: number | null
 }) {
   const t = getMarketCopy(language)
-  const { requestAdd, dialog, isAddingItem } = useSupplierCart({
+  const { requestAdd, isAddingItem } = useSupplierCart({
     language,
     locale,
     businessConnected,
@@ -128,7 +128,6 @@ export function TradeBuyBox({
       <p className="cart-rule">
         <Icon name="boxes" /> {t.oneSupplierRule}
       </p>
-      {dialog}
     </>
   )
 }

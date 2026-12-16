@@ -7,9 +7,24 @@
 .az-market :where(button, input, select) { font: inherit; }
 .az-market :where(button) { color: inherit; cursor: pointer; }
 html[lang="ar"] .az-market { font-family: var(--font-arabic), "IBM Plex Sans Arabic", sans-serif; }
-.az-market .cart-page {
-  max-width: 760px;
+.az-market .cart-layout {
+  max-width: 1080px;
   margin: 28px auto 72px;
+  padding: 0 4vw;
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.az-market .cart-layout-single {
+  max-width: 760px;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0;
+}
+.az-market .cart-page {
+  max-width: none;
+  margin: 0;
+  width: 100%;
   border: 1px solid var(--line);
   border-radius: 18px;
   background: var(--paper);
@@ -17,6 +32,54 @@ html[lang="ar"] .az-market { font-family: var(--font-arabic), "IBM Plex Sans Ara
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+.az-market .open-orders {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--paper);
+  padding: 16px 16px 8px;
+}
+.az-market .open-orders h2 {
+  margin: 0 0 4px;
+  color: var(--teal);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .08em;
+}
+.az-market .parked-order {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.az-market .parked-order-open {
+  border: 0;
+  background: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 38px 1fr;
+  gap: 10px;
+  align-items: center;
+  text-align: inherit;
+}
+.az-market .parked-order-open b,
+.az-market .parked-order-open small { display: block; }
+.az-market .parked-order-open b { font-size: 13px; }
+.az-market .parked-order-open small { color: var(--muted); font-size: 12px; }
+.az-market .discard-order {
+  border: 0;
+  background: none;
+  padding: 4px 0;
+  color: var(--orange);
+  font-size: 12px;
+  font-weight: 700;
+}
+.az-market .discard-order:disabled,
+.az-market .parked-order-open:disabled { opacity: .5; }
+@media (max-width: 800px) {
+  .az-market .cart-layout { grid-template-columns: 1fr; padding: 0 4vw; }
 }
 .az-market .cart-page .cart-items { flex: 1; }
 .az-market .product-page { max-width: 1180px; margin: 28px auto 64px; padding: 0 4vw; }

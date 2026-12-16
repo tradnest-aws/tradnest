@@ -5,10 +5,27 @@ import { revalidatePath, revalidateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 
 import medusaError from '@/lib/helpers/medusa-error';
+import {
+  parkOrder,
+  planActivate,
+  planAdd,
+  readOpenOrderBook,
+  sellerFromLines,
+  serializeOpenOrderBook,
+  unpark,
+  OPEN_ORDERS_METADATA_KEY,
+  type OrderLineSeller,
+  type ParkedOrder,
+  type ParkedOrderSummary
+} from '@/lib/helpers/open-orders';
 import { parseVariantIdsFromError } from '@/lib/helpers/parse-variant-error';
-import { SINGLE_SELLER_CART } from '@/lib/helpers/single-seller-cart';
+import {
+  isSingleSellerCartError,
+  SINGLE_SELLER_CART
+} from '@/lib/helpers/single-seller-cart';
 
 import { sdk } from '../client';
+import { updateCustomer } from './customer';
 import {
   getAuthHeaders,
   getCacheOptions,
@@ -103,25 +120,126 @@ export async function updateCart(data: HttpTypes.StoreUpdateCart) {
     .catch(medusaError);
 }
 
-export async function addToCart({
-  offerId,
-  quantity,
-  countryCode
-}: {
-  offerId: string;
-  quantity: number;
-  countryCode: string;
-}) {
-  if (!offerId) {
-    throw new Error('Missing offer ID when adding to cart');
+const cartItemCount = (
+  cart: { items?: Array<{ quantity?: number | null }> | null } | null
+) => (cart?.items ?? []).reduce((sum, item) => sum + (item.quantity || 0), 0);
+
+const buyerMetadata = (customer: HttpTypes.StoreCustomer) =>
+  (customer.metadata as Record<string, unknown> | null) ?? null;
+
+async function fetchBuyer() {
+  const headers = {
+    ...(await getAuthHeaders())
+  };
+
+  if (!('authorization' in headers)) {
+    return null;
   }
 
-  const cart = await getOrSetCart(countryCode);
+  return await (sdk.store.customers.me.query({
+    fields: 'id,+metadata',
+    fetchOptions: { headers, cache: 'no-cache' }
+  } as never) as unknown as Promise<{ customer: HttpTypes.StoreCustomer | null }>)
+    .then(({ customer }) => customer ?? null)
+    .catch(() => null);
+}
 
-  if (!cart) {
-    throw new Error('Error retrieving or creating cart');
+async function saveOpenOrderBook(parked: ParkedOrder[]) {
+  const buyer = await fetchBuyer();
+
+  if (!buyer) {
+    throw new Error('LOGIN_REQUIRED');
   }
 
+  const metadata = {
+    ...(buyerMetadata(buyer) ?? {}),
+    [OPEN_ORDERS_METADATA_KEY]: serializeOpenOrderBook({ parked })
+  };
+
+  await updateCustomer({ metadata });
+}
+
+async function revalidateCarts() {
+  const cartCacheTag = await getCacheTag('carts');
+  revalidateTag(cartCacheTag);
+}
+
+async function claimCart(cartId: string) {
+  const headers = {
+    ...(await getAuthHeaders())
+  };
+
+  // Already-linked carts can reject a second transfer. The id is what we keep.
+  await sdk.store.carts.$id.customer
+    .mutate({ $id: cartId, fetchOptions: { headers } })
+    .catch(() => undefined);
+}
+
+async function createBuyerCart(countryCode: string) {
+  const region = await getRegion(countryCode);
+
+  if (!region) {
+    throw new Error(`Region not found for country code: ${countryCode}`);
+  }
+
+  const headers = {
+    ...(await getAuthHeaders())
+  };
+
+  const cartResp = await sdk.store.carts.mutate({
+    region_id: region.id,
+    fetchOptions: { headers }
+  });
+  const cart = cartResp.cart;
+
+  await claimCart(cart.id);
+  await setCartId(cart.id);
+  await revalidateCarts();
+
+  return cart;
+}
+
+async function ensureCartRegion(cart: HttpTypes.StoreCart, countryCode: string) {
+  const region = await getRegion(countryCode);
+
+  if (!region) {
+    throw new Error(`Region not found for country code: ${countryCode}`);
+  }
+
+  if (cart.region_id === region.id) {
+    return;
+  }
+
+  const headers = {
+    ...(await getAuthHeaders())
+  };
+
+  await sdk.store.carts.$id.mutate({
+    $id: cart.id,
+    region_id: region.id,
+    fetchOptions: { headers }
+  });
+}
+
+const rethrowCartError = (error: unknown): never => {
+  const message = error instanceof Error ? error.message : String(error ?? '');
+  const responseMessage =
+    (error as { response?: { data?: { message?: string } } })?.response?.data
+      ?.message ?? '';
+  if (
+    message.includes(SINGLE_SELLER_CART) ||
+    responseMessage.includes(SINGLE_SELLER_CART)
+  ) {
+    throw new Error(SINGLE_SELLER_CART);
+  }
+  return medusaError(error);
+};
+
+async function addOfferLine(
+  cart: HttpTypes.StoreCart,
+  offerId: string,
+  quantity: number
+) {
   const headers = {
     ...(await getAuthHeaders())
   };
@@ -129,23 +247,7 @@ export async function addToCart({
   // Line items are offer-scoped: the same variant sold by two sellers are two
   // distinct offers and two distinct lines. Dedup by the offer stamped on
   // `metadata.offer_id` (requested by `retrieveCart`).
-  const currentItem = cart.items?.find(
-    item => item.metadata?.offer_id === offerId
-  );
-
-  const rethrowCartError = (error: unknown): never => {
-    const message = error instanceof Error ? error.message : String(error ?? '');
-    const responseMessage =
-      (error as { response?: { data?: { message?: string } } })?.response?.data
-        ?.message ?? '';
-    if (
-      message.includes(SINGLE_SELLER_CART) ||
-      responseMessage.includes(SINGLE_SELLER_CART)
-    ) {
-      throw new Error(SINGLE_SELLER_CART);
-    }
-    return medusaError(error);
-  };
+  const currentItem = cart.items?.find(item => item.metadata?.offer_id === offerId);
 
   if (currentItem) {
     await sdk.store.carts.$id.lineItems.$lineId
@@ -157,27 +259,296 @@ export async function addToCart({
       })
       .catch(rethrowCartError)
       .finally(async () => {
-        const cartCacheTag = await getCacheTag('carts');
-        revalidateTag(cartCacheTag);
+        await revalidateCarts();
       });
-  } else {
-    await (sdk.store.carts.$id.lineItems
-      .mutate({
-        $id: cart.id,
-        offer_id: offerId,
-        quantity,
-        fetchOptions: { headers }
-      } as never) as unknown as Promise<{ cart: HttpTypes.StoreCart }>)
-      .then(async () => {
-        const cartCacheTag = await getCacheTag('carts');
-        revalidateTag(cartCacheTag);
-      })
-      .catch(rethrowCartError)
-      .finally(async () => {
-        const cartCacheTag = await getCacheTag('carts');
-        revalidateTag(cartCacheTag);
-      });
+    return;
   }
+
+  await (sdk.store.carts.$id.lineItems.mutate({
+    $id: cart.id,
+    offer_id: offerId,
+    quantity,
+    fetchOptions: { headers }
+  } as never) as unknown as Promise<{ cart: HttpTypes.StoreCart }>)
+    .catch(rethrowCartError)
+    .finally(async () => {
+      await revalidateCarts();
+    });
+}
+
+async function resolveCartForOffer({
+  countryCode,
+  sellerId,
+  sellerName
+}: {
+  countryCode: string;
+  sellerId?: string;
+  sellerName?: string;
+}): Promise<{ cart: HttpTypes.StoreCart; parkedSellerName: string | null }> {
+  const buyer = await fetchBuyer();
+
+  if (!buyer) {
+    throw new Error('LOGIN_REQUIRED');
+  }
+
+  const book = readOpenOrderBook(buyerMetadata(buyer));
+  let cart = await retrieveCart();
+  const incomingId = sellerId?.trim() ?? '';
+  const incomingName = sellerName?.trim() ?? '';
+
+  if (!incomingId) {
+    if (!cart) {
+      cart = await createBuyerCart(countryCode);
+    }
+    await claimCart(cart.id);
+    return { cart, parkedSellerName: null };
+  }
+
+  const activeSeller = sellerFromLines(cart?.items as OrderLineSeller[] | undefined);
+  const plan = planAdd({
+    activeCartId: cart?.id ?? null,
+    activeHasItems: cartItemCount(cart) > 0,
+    activeSeller,
+    incomingSeller: { id: incomingId, name: incomingName },
+    parked: book.parked
+  });
+
+  if (plan.action === 'add-to-active') {
+    if (!cart) {
+      cart = await createBuyerCart(countryCode);
+    }
+    await claimCart(cart.id);
+    return { cart, parkedSellerName: null };
+  }
+
+  let parked = book.parked;
+
+  if (plan.park) {
+    parked = parkOrder(parked, plan.park);
+    await saveOpenOrderBook(parked);
+  }
+
+  if (plan.resumeCartId) {
+    const resumed = await retrieveCart(plan.resumeCartId);
+    if (resumed && !resumed.completed_at && cartItemCount(resumed) > 0) {
+      await setCartId(resumed.id);
+      cart = resumed;
+    } else {
+      parked = unpark(parked, plan.resumeCartId);
+      cart = await createBuyerCart(countryCode);
+    }
+  } else {
+    cart = await createBuyerCart(countryCode);
+  }
+
+  parked = unpark(parked, cart.id);
+  if (plan.resumeCartId) {
+    parked = unpark(parked, plan.resumeCartId);
+  }
+  await saveOpenOrderBook(parked);
+  await claimCart(cart.id);
+
+  return {
+    cart,
+    parkedSellerName: plan.park ? plan.park.sellerName : null
+  };
+}
+
+async function recoverMixedCart(
+  cart: HttpTypes.StoreCart,
+  {
+    countryCode,
+    offerId,
+    quantity
+  }: {
+    countryCode: string;
+    offerId: string;
+    quantity: number;
+  }
+) {
+  const seller = sellerFromLines(cart.items as OrderLineSeller[] | undefined);
+
+  if (cartItemCount(cart) > 0 && !seller) {
+    throw new Error(SINGLE_SELLER_CART);
+  }
+
+  if (seller && cartItemCount(cart) > 0) {
+    const buyer = await fetchBuyer();
+    const book = readOpenOrderBook(buyer ? buyerMetadata(buyer) : null);
+    await saveOpenOrderBook(
+      parkOrder(book.parked, {
+        cartId: cart.id,
+        sellerId: seller.id,
+        sellerName: seller.name
+      })
+    );
+  }
+
+  const fresh = await createBuyerCart(countryCode);
+  await addOfferLine(fresh, offerId, quantity);
+  const buyer = await fetchBuyer();
+  const book = readOpenOrderBook(buyer ? buyerMetadata(buyer) : null);
+  await saveOpenOrderBook(unpark(book.parked, fresh.id));
+
+  return { parkedSellerName: seller?.name ?? '' };
+}
+
+export async function addToCart({
+  offerId,
+  quantity,
+  countryCode,
+  sellerId,
+  sellerName
+}: {
+  offerId: string;
+  quantity: number;
+  countryCode: string;
+  sellerId?: string;
+  sellerName?: string;
+}): Promise<{ parkedSellerName: string | null }> {
+  if (!offerId) {
+    throw new Error('Missing offer ID when adding to cart');
+  }
+
+  const resolved = await resolveCartForOffer({
+    countryCode,
+    sellerId,
+    sellerName
+  });
+
+  await ensureCartRegion(resolved.cart, countryCode);
+
+  try {
+    await addOfferLine(resolved.cart, offerId, quantity);
+  } catch (error) {
+    if (!isSingleSellerCartError(error)) {
+      throw error;
+    }
+    return recoverMixedCart(resolved.cart, { countryCode, offerId, quantity });
+  }
+
+  return { parkedSellerName: resolved.parkedSellerName };
+}
+
+const summaryFromCart = (
+  entry: ParkedOrder,
+  cart: HttpTypes.StoreCart
+): ParkedOrderSummary => {
+  const seller = sellerFromLines(cart.items as OrderLineSeller[] | undefined);
+  const total =
+    typeof cart.item_subtotal === 'number'
+      ? cart.item_subtotal
+      : typeof cart.total === 'number'
+        ? cart.total
+        : 0;
+
+  return {
+    cartId: entry.cartId,
+    sellerId: seller?.id || entry.sellerId,
+    sellerName: seller?.name || entry.sellerName,
+    itemCount: cartItemCount(cart),
+    total,
+    currencyCode: cart.currency_code || 'ils'
+  };
+};
+
+export async function listParkedOrders(): Promise<ParkedOrderSummary[]> {
+  const buyer = await fetchBuyer();
+
+  if (!buyer) {
+    return [];
+  }
+
+  const book = readOpenOrderBook(buyerMetadata(buyer));
+  const activeId = await getCartId();
+  const summaries: ParkedOrderSummary[] = [];
+
+  for (const entry of book.parked) {
+    if (entry.cartId === activeId) {
+      continue;
+    }
+
+    const cart = await retrieveCart(entry.cartId);
+
+    if (!cart || cart.completed_at || cartItemCount(cart) === 0) {
+      continue;
+    }
+
+    summaries.push(summaryFromCart(entry, cart));
+  }
+
+  return summaries;
+}
+
+export async function activateOpenOrder(cartId: string) {
+  const buyer = await fetchBuyer();
+
+  if (!buyer) {
+    throw new Error('LOGIN_REQUIRED');
+  }
+
+  const book = readOpenOrderBook(buyerMetadata(buyer));
+
+  if (!book.parked.some(order => order.cartId === cartId)) {
+    throw new Error('OPEN_ORDER_NOT_FOUND');
+  }
+
+  const target = await retrieveCart(cartId);
+
+  if (!target || target.completed_at || cartItemCount(target) === 0) {
+    await saveOpenOrderBook(unpark(book.parked, cartId));
+    throw new Error('OPEN_ORDER_NOT_FOUND');
+  }
+
+  const active = await retrieveCart();
+  const activeSeller = sellerFromLines(active?.items as OrderLineSeller[] | undefined);
+
+  if (active && cartItemCount(active) > 0 && !activeSeller && active.id !== cartId) {
+    throw new Error('OPEN_ORDER_SELLER_UNKNOWN');
+  }
+
+  const next = planActivate({
+    activeCartId: active?.id ?? null,
+    activeHasItems: cartItemCount(active) > 0,
+    activeSeller,
+    targetCartId: cartId,
+    parked: book.parked
+  });
+
+  await saveOpenOrderBook(next.parked);
+  await setCartId(cartId);
+  await claimCart(cartId);
+  await revalidateCarts();
+}
+
+async function clearCartLines(cartId: string) {
+  const cart = await retrieveCart(cartId);
+
+  for (const item of cart?.items ?? []) {
+    if (!item?.id) continue;
+    await deleteLineItem(item.id, cartId);
+  }
+}
+
+export async function discardOpenOrder(cartId: string) {
+  const buyer = await fetchBuyer();
+
+  if (!buyer) {
+    throw new Error('LOGIN_REQUIRED');
+  }
+
+  const activeId = await getCartId();
+  const book = readOpenOrderBook(buyerMetadata(buyer));
+  const isActive = cartId === activeId;
+  const isParked = book.parked.some(order => order.cartId === cartId);
+
+  if (!isActive && !isParked) {
+    throw new Error('OPEN_ORDER_NOT_FOUND');
+  }
+
+  await clearCartLines(cartId);
+  await saveOpenOrderBook(unpark(book.parked, cartId));
+  await revalidateCarts();
 }
 
 export async function updateLineItem({ lineId, quantity }: { lineId: string; quantity: number }) {
@@ -208,14 +579,14 @@ export async function updateLineItem({ lineId, quantity }: { lineId: string; qua
   return res;
 }
 
-export async function deleteLineItem(lineId: string) {
+export async function deleteLineItem(lineId: string, cartId?: string) {
   if (!lineId) {
     throw new Error('Missing lineItem ID when deleting line item');
   }
 
-  const cartId = await getCartId();
+  const id = cartId || (await getCartId());
 
-  if (!cartId) {
+  if (!id) {
     throw new Error('Missing cart ID when deleting line item');
   }
 
@@ -224,7 +595,7 @@ export async function deleteLineItem(lineId: string) {
   };
 
   await sdk.store.carts.$id.lineItems.$lineId
-    .delete({ $id: cartId, $lineId: lineId, fetchOptions: { headers } })
+    .delete({ $id: id, $lineId: lineId, fetchOptions: { headers } })
     .then(async () => {
       const cartCacheTag = await getCacheTag('carts');
       await revalidateTag(cartCacheTag);
@@ -430,6 +801,13 @@ export async function placeOrder(cartId?: string) {
   if (res.data?.order_group) {
     revalidatePath('/user/reviews');
     revalidatePath('/user/orders');
+    const buyer = await fetchBuyer();
+    if (buyer) {
+      const book = readOpenOrderBook(buyerMetadata(buyer));
+      if (book.parked.some(order => order.cartId === id)) {
+        await saveOpenOrderBook(unpark(book.parked, id)).catch(() => undefined);
+      }
+    }
     removeCartId();
     // The completed cart splits into one order group (many per-seller orders).
     // Send the shopper to the order-group detail page, which renders every

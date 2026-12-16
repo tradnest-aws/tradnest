@@ -32,7 +32,7 @@ export const OfferCard = ({
   const router = useRouter()
   const { isLoggedIn, businessConnected, language } = useSession()
   const { cart, isAddingItem } = useCartContext()
-  const { requestAdd, dialog } = useSupplierCart({
+  const { requestAdd } = useSupplierCart({
     language,
     locale,
     businessConnected,
@@ -180,7 +180,6 @@ export const OfferCard = ({
           />
         ) : null}
       </div>
-      {dialog}
     </div>
   )
 }

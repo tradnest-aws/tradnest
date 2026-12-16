@@ -157,8 +157,10 @@ const en = {
   addToCartErrorHint: "This offer does not have the required inventory",
   singleSellerCart: "One supplier per order",
   singleSellerCartHint:
-    "This cart already has products from another supplier. Finish that order or empty the cart before buying from a different supplier.",
-  addedToCart: "Added to cart",
+    "This open order already has products from another supplier. It stays saved when you buy from a different supplier.",
+  parkedOpenOrder: (name: string) =>
+    name ? `${name} was saved as an open order` : "The current order was saved",
+  addedToCart: "Added to order",
   writeToSeller: "Write to seller",
   chat: "Chat",
   productDetails: "Product details",
@@ -279,7 +281,7 @@ const en = {
   sellerNoDescription: "No description",
   sellerOfferCount: (count: number) => `${count} offers`,
   sellerCartItems: (count: number) => `${count} items`,
-  sellerGoToCart: "Cart",
+  sellerGoToCart: "Open order",
   sellerSubcategories: "Subcategories",
 }
 
@@ -427,8 +429,10 @@ const he: typeof en = {
   addToCartErrorHint: "להצעה אין מלאי מתאים",
   singleSellerCart: "הזמנה מספק אחד",
   singleSellerCartHint:
-    "בעגלה כבר יש מוצרים מספק אחר. סיימו את ההזמנה או רוקנו את העגלה לפני קנייה מספק אחר.",
-  addedToCart: "נוסף לעגלה",
+    "בהזמנה הפתוחה כבר יש מוצרים מספק אחר. היא נשמרת כשקונים מספק אחר.",
+  parkedOpenOrder: (name: string) =>
+    name ? `ההזמנה מאת ${name} נשמרה כהזמנה פתוחה` : "ההזמנה הנוכחית נשמרה כהזמנה פתוחה",
+  addedToCart: "נוסף להזמנה",
   writeToSeller: "פנייה לספק",
   chat: "צ׳אט",
   productDetails: "פרטי מוצר",
@@ -547,7 +551,7 @@ const he: typeof en = {
   sellerNoDescription: "אין תיאור",
   sellerOfferCount: (count: number) => `${count} הצעות`,
   sellerCartItems: (count: number) => `${count} פריטים`,
-  sellerGoToCart: "לעגלה",
+  sellerGoToCart: "הזמנה פתוחה",
   sellerSubcategories: "תת־קטגוריות",
 }
 

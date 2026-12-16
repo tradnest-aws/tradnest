@@ -130,40 +130,45 @@ export const ProductDetailsHeader = ({
     }
     if (!winnerOffer || isAddToCartDisabled) return
 
-    if (cartHasAnotherSeller(cart?.items, winnerOffer.seller_id)) {
-      toast.error({
-        title: t.singleSellerCart,
-        description: t.singleSellerCartHint,
-      })
-      return
-    }
-
     const total = offerAmount ?? 0
     const subtotal =
       winnerOffer.calculated_price?.calculated_amount_without_tax ?? total
+    const switching = cartHasAnotherSeller(cart?.items, winnerOffer.seller_id)
 
-    const storeCartLineItem = {
-      thumbnail: product.thumbnail || "",
-      product_title: product.title,
-      quantity: 1,
-      subtotal,
-      total,
-      tax_total: total - subtotal,
-      variant_id: variantId,
-      product_id: product.id,
-      variant: product.variants?.find(({ id }) => id === variantId),
-      metadata: { offer_id: winnerOffer.id, seller_id: winnerOffer.seller_id },
+    if (!switching) {
+      const storeCartLineItem = {
+        thumbnail: product.thumbnail || "",
+        product_title: product.title,
+        quantity: 1,
+        subtotal,
+        total,
+        tax_total: total - subtotal,
+        variant_id: variantId,
+        product_id: product.id,
+        variant: product.variants?.find(({ id }) => id === variantId),
+        metadata: { offer_id: winnerOffer.id, seller_id: winnerOffer.seller_id },
+      }
+
+      onAddToCart(storeCartLineItem, offerCurrency)
     }
 
-    onAddToCart(storeCartLineItem, offerCurrency)
-
     try {
-      await addToCart({
+      const result = await addToCart({
         offerId: winnerOffer.id,
         quantity: 1,
         countryCode: locale,
+        sellerId: winnerOffer.seller_id,
+        sellerName: winnerOffer.seller?.name || seller?.name || "",
       })
+      if (result.parkedSellerName !== null) {
+        toast.info({ title: t.parkedOpenOrder(result.parkedSellerName) })
+      }
     } catch (error) {
+      const message = error instanceof Error ? error.message : ""
+      if (message.includes("LOGIN_REQUIRED")) {
+        router.push("/login?sessionRequired=true")
+        return
+      }
       toast.error({
         title: isSingleSellerCartError(error) ? t.singleSellerCart : t.addToCartError,
         description: isSingleSellerCartError(error)
