@@ -8,6 +8,7 @@ import {
   sellerFromLines,
   serializeOpenOrderBook,
   unpark,
+  withActiveOrder,
   OPEN_ORDERS_METADATA_KEY,
 } from "./open-orders"
 
@@ -18,14 +19,48 @@ test("reads a string book and ignores junk", () => {
   const book = readOpenOrderBook({
     tax_id: "123",
     [OPEN_ORDERS_METADATA_KEY]: serializeOpenOrderBook({
+      active: null,
       parked: [{ cartId: "cart_a", sellerId: "seller_a", sellerName: "Vendor A" }],
     }),
   })
+  expect(book.active).toBeNull()
   expect(book.parked).toEqual([
     { cartId: "cart_a", sellerId: "seller_a", sellerName: "Vendor A" },
   ])
   expect(readOpenOrderBook({ [OPEN_ORDERS_METADATA_KEY]: "not-json" }).parked).toEqual([])
   expect(readOpenOrderBook(null).parked).toEqual([])
+})
+
+test("stores the active order beside parked orders and keeps it out of the parked list", () => {
+  const stored = withActiveOrder(
+    {
+      active: null,
+      parked: [
+        { cartId: "cart_a", sellerId: "seller_a", sellerName: "Vendor A" },
+        { cartId: "cart_b", sellerId: "seller_b", sellerName: "Vendor B" },
+      ],
+    },
+    { cartId: "cart_a", sellerId: "seller_a", sellerName: "Vendor A" }
+  )
+  const book = readOpenOrderBook({
+    [OPEN_ORDERS_METADATA_KEY]: serializeOpenOrderBook(stored),
+  })
+  expect(book.active).toEqual({
+    cartId: "cart_a",
+    sellerId: "seller_a",
+    sellerName: "Vendor A",
+  })
+  expect(book.parked.map((order) => order.cartId)).toEqual(["cart_b"])
+})
+
+test("a book saved before active orders existed still loads its parked orders", () => {
+  const book = readOpenOrderBook({
+    [OPEN_ORDERS_METADATA_KEY]: JSON.stringify({
+      parked: [{ cartId: "cart_b", sellerId: "seller_b", sellerName: "Vendor B" }],
+    }),
+  })
+  expect(book.active).toBeNull()
+  expect(book.parked).toHaveLength(1)
 })
 
 test("seller comes from the offer or line metadata", () => {

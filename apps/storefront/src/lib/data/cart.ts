@@ -13,7 +13,9 @@ import {
   sellerFromLines,
   serializeOpenOrderBook,
   unpark,
+  withActiveOrder,
   OPEN_ORDERS_METADATA_KEY,
+  type OpenOrderBook,
   type OrderLineSeller,
   type ParkedOrder,
   type ParkedOrderSummary
@@ -144,16 +146,17 @@ async function fetchBuyer() {
     .catch(() => null);
 }
 
-async function saveOpenOrderBook(parked: ParkedOrder[]) {
+async function saveOpenOrderBook(book: OpenOrderBook) {
   const buyer = await fetchBuyer();
 
   if (!buyer) {
     throw new Error('LOGIN_REQUIRED');
   }
 
+  const next = withActiveOrder(book, book.active);
   const metadata = {
     ...(buyerMetadata(buyer) ?? {}),
-    [OPEN_ORDERS_METADATA_KEY]: serializeOpenOrderBook({ parked })
+    [OPEN_ORDERS_METADATA_KEY]: serializeOpenOrderBook(next)
   };
 
   await updateCustomer({ metadata });
@@ -325,7 +328,7 @@ async function resolveCartForOffer({
 
   if (plan.park) {
     parked = parkOrder(parked, plan.park);
-    await saveOpenOrderBook(parked);
+    await saveOpenOrderBook({ active: null, parked });
   }
 
   if (plan.resumeCartId) {
@@ -345,7 +348,7 @@ async function resolveCartForOffer({
   if (plan.resumeCartId) {
     parked = unpark(parked, plan.resumeCartId);
   }
-  await saveOpenOrderBook(parked);
+  await saveOpenOrderBook({ active: null, parked });
   await claimCart(cart.id);
 
   return {
@@ -375,22 +378,74 @@ async function recoverMixedCart(
   if (seller && cartItemCount(cart) > 0) {
     const buyer = await fetchBuyer();
     const book = readOpenOrderBook(buyer ? buyerMetadata(buyer) : null);
-    await saveOpenOrderBook(
-      parkOrder(book.parked, {
+    await saveOpenOrderBook({
+      active: null,
+      parked: parkOrder(book.parked, {
         cartId: cart.id,
         sellerId: seller.id,
         sellerName: seller.name
       })
-    );
+    });
   }
 
   const fresh = await createBuyerCart(countryCode);
   await addOfferLine(fresh, offerId, quantity);
   const buyer = await fetchBuyer();
   const book = readOpenOrderBook(buyer ? buyerMetadata(buyer) : null);
-  await saveOpenOrderBook(unpark(book.parked, fresh.id));
+  await saveOpenOrderBook({ active: null, parked: unpark(book.parked, fresh.id) });
 
   return { parkedSellerName: seller?.name ?? '' };
+}
+
+async function persistActiveOrder(
+  cartId: string,
+  seller: { id: string; name: string } | null
+) {
+  if (!seller?.id) return;
+
+  const buyer = await fetchBuyer();
+  if (!buyer) return;
+
+  const book = readOpenOrderBook(buyerMetadata(buyer));
+  const next = withActiveOrder(book, {
+    cartId,
+    sellerId: seller.id,
+    sellerName: seller.name
+  });
+  if (serializeOpenOrderBook(next) === serializeOpenOrderBook(book)) return;
+  await saveOpenOrderBook(next);
+}
+
+export async function rememberOpenActiveOrder() {
+  const cartId = await getCartId();
+  if (!cartId) return;
+
+  const cart = await retrieveCart(cartId);
+  const seller = sellerFromLines(cart?.items as OrderLineSeller[] | undefined);
+  if (!cart || cart.completed_at || cartItemCount(cart) === 0 || !seller) return;
+  await persistActiveOrder(cart.id, seller);
+}
+
+export async function restoreActiveOrder() {
+  const buyer = await fetchBuyer();
+  if (!buyer) return;
+
+  const book = readOpenOrderBook(buyerMetadata(buyer));
+  const cookieId = await getCartId();
+  if (cookieId) {
+    const current = await retrieveCart(cookieId);
+    if (current && !current.completed_at && cartItemCount(current) > 0) return;
+  }
+
+  if (!book.active) return;
+
+  const saved = await retrieveCart(book.active.cartId);
+  if (!saved || saved.completed_at || cartItemCount(saved) === 0) {
+    await saveOpenOrderBook({ active: null, parked: book.parked });
+    return;
+  }
+
+  await setCartId(saved.id);
 }
 
 export async function addToCart({
@@ -424,8 +479,22 @@ export async function addToCart({
     if (!isSingleSellerCartError(error)) {
       throw error;
     }
-    return recoverMixedCart(resolved.cart, { countryCode, offerId, quantity });
+    const recovered = await recoverMixedCart(resolved.cart, {
+      countryCode,
+      offerId,
+      quantity
+    });
+    const cartId = await getCartId();
+    if (cartId && sellerId) {
+      await persistActiveOrder(cartId, { id: sellerId, name: sellerName ?? '' });
+    }
+    return recovered;
   }
+
+  const seller =
+    sellerFromLines(resolved.cart.items as OrderLineSeller[] | undefined) ??
+    (sellerId ? { id: sellerId, name: sellerName ?? '' } : null);
+  await persistActiveOrder(resolved.cart.id, seller);
 
   return { parkedSellerName: resolved.parkedSellerName };
 }
@@ -496,7 +565,10 @@ export async function activateOpenOrder(cartId: string) {
   const target = await retrieveCart(cartId);
 
   if (!target || target.completed_at || cartItemCount(target) === 0) {
-    await saveOpenOrderBook(unpark(book.parked, cartId));
+    await saveOpenOrderBook({
+      active: book.active?.cartId === cartId ? null : book.active,
+      parked: unpark(book.parked, cartId)
+    });
     throw new Error('OPEN_ORDER_NOT_FOUND');
   }
 
@@ -515,7 +587,7 @@ export async function activateOpenOrder(cartId: string) {
     parked: book.parked
   });
 
-  await saveOpenOrderBook(next.parked);
+  await saveOpenOrderBook(next);
   await setCartId(cartId);
   await claimCart(cartId);
   await revalidateCarts();
@@ -547,7 +619,10 @@ export async function discardOpenOrder(cartId: string) {
   }
 
   await clearCartLines(cartId);
-  await saveOpenOrderBook(unpark(book.parked, cartId));
+  await saveOpenOrderBook({
+    active: isActive || book.active?.cartId === cartId ? null : book.active,
+    parked: unpark(book.parked, cartId)
+  });
   await revalidateCarts();
 }
 
@@ -804,8 +879,11 @@ export async function placeOrder(cartId?: string) {
     const buyer = await fetchBuyer();
     if (buyer) {
       const book = readOpenOrderBook(buyerMetadata(buyer));
-      if (book.parked.some(order => order.cartId === id)) {
-        await saveOpenOrderBook(unpark(book.parked, id)).catch(() => undefined);
+      if (book.active?.cartId === id || book.parked.some(order => order.cartId === id)) {
+        await saveOpenOrderBook({
+          active: book.active?.cartId === id ? null : book.active,
+          parked: unpark(book.parked, id)
+        }).catch(() => undefined);
       }
     }
     removeCartId();

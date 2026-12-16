@@ -10,6 +10,7 @@ import { FieldError, FieldValues, FormProvider, useForm, useFormContext } from '
 import { Button } from '@/components/atoms';
 import { Alert } from '@/components/atoms/Alert/Alert';
 import { LabeledInput } from '@/components/cells';
+import { restoreActiveOrder } from '@/lib/data/cart';
 import { login, transferCart } from '@/lib/data/customer';
 import { toast } from '@/lib/helpers/toast';
 
@@ -58,6 +59,7 @@ const Form = () => {
       setSubmitError(null);
       try {
         await transferCart();
+        await restoreActiveOrder();
       } catch {
         // Session is already stored. Cart merge should not block entry.
       }

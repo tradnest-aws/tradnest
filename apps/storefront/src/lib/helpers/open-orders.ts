@@ -12,6 +12,7 @@ export type ParkedOrder = {
 }
 
 export type OpenOrderBook = {
+  active: ParkedOrder | null
   parked: ParkedOrder[]
 }
 
@@ -72,26 +73,47 @@ export function readOpenOrderBook(
           }
         })()
       : raw
-  const parked = asRecord(parsed)?.parked
-  if (!Array.isArray(parked)) return { parked: [] }
+  const record = asRecord(parsed)
+  const parkedRaw = record?.parked
+  const parked = Array.isArray(parkedRaw)
+    ? parkedRaw.flatMap((entry) => {
+        const order = parkedOrder(entry)
+        return order ? [order] : []
+      })
+    : []
+  const active = parkedOrder(record?.active)
   return {
-    parked: parked.flatMap((entry) => {
-      const order = parkedOrder(entry)
-      return order ? [order] : []
-    }),
+    active,
+    parked: active ? parked.filter((entry) => entry.cartId !== active.cartId) : parked,
   }
 }
 
 // Customer metadata validators accept a string. The book is that string so a
 // nested object is not required to round-trip through the store API.
+const orderRef = (order: ParkedOrder) => ({
+  cartId: order.cartId,
+  sellerId: order.sellerId,
+  sellerName: order.sellerName,
+})
+
 export function serializeOpenOrderBook(book: OpenOrderBook): string {
+  const active = book.active
   return JSON.stringify({
-    parked: book.parked.map((order) => ({
-      cartId: order.cartId,
-      sellerId: order.sellerId,
-      sellerName: order.sellerName,
-    })),
+    active: active ? orderRef(active) : null,
+    parked: book.parked
+      .filter((order) => order.cartId !== active?.cartId)
+      .map(orderRef),
   })
+}
+
+export function withActiveOrder(
+  book: OpenOrderBook,
+  active: ParkedOrder | null
+): OpenOrderBook {
+  return {
+    active,
+    parked: active ? unpark(book.parked, active.cartId) : book.parked,
+  }
 }
 
 export function sellerFromLines(
@@ -180,6 +202,8 @@ export function planActivate(input: {
   targetCartId: string
   parked: ParkedOrder[]
 }): OpenOrderBook {
+  const resumed =
+    input.parked.find((order) => order.cartId === input.targetCartId) ?? null
   let parked = unpark(input.parked, input.targetCartId)
   const sellerId = input.activeSeller?.id.trim() ?? ""
   if (
@@ -194,5 +218,5 @@ export function planActivate(input: {
       sellerName: input.activeSeller?.name.trim() ?? "",
     })
   }
-  return { parked }
+  return { active: resumed, parked }
 }

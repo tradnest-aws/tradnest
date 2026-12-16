@@ -7,7 +7,7 @@ import { Toaster } from '@medusajs/ui';
 import Head from 'next/head';
 
 import { HtmlLangSetter } from '@/components/atoms/HtmlLangSetter/HtmlLangSetter';
-import { retrieveCart } from '@/lib/data/cart';
+import { rememberOpenActiveOrder, retrieveCart } from '@/lib/data/cart';
 import { retrieveCustomer } from '@/lib/data/customer';
 import { hasConnectedBusinessAccount } from '@/lib/helpers/business-account';
 import { htmlLanguage, isRtlLanguage } from '@/lib/i18n/language';
@@ -52,8 +52,9 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [cart, customer, language] = await Promise.all([
-    retrieveCart(),
+  const cart = await retrieveCart();
+  await rememberOpenActiveOrder().catch(() => undefined);
+  const [customer, language] = await Promise.all([
     retrieveCustomer(),
     getStorefrontLanguage()
   ]);
