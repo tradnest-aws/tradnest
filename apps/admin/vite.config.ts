@@ -13,6 +13,10 @@ export default defineConfig(({ mode }) => {
   const base = env.VITE_ADMIN_BASE || '/dashboard/'
 
   return {
+    server: {
+      host: "127.0.0.1",
+      allowedHosts: true,
+    },
     resolve: {
       alias: {
         '@mercurjs/admin/extension-targets': path.join(
