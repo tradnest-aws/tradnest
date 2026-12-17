@@ -2,14 +2,13 @@ import { Divider } from "@/components/atoms"
 import { SingleProductSeller } from "@/types/product"
 import { format } from "date-fns"
 import { SellerAvatar } from "../SellerAvatar/SellerAvatar"
-import LocalizedClientLink from "@/components/molecules/LocalizedLink/LocalizedLink"
 
 export const CartItemsHeader = ({
   seller,
 }: {
   seller: SingleProductSeller
 }) => {
-  const content = (
+  return (
     <div className="border rounded-sm p-4 flex gap-4 items-center">
       <SellerAvatar photo={seller.photo} size={32} alt={seller.name} />
 
@@ -25,13 +24,5 @@ export const CartItemsHeader = ({
         )}
       </div>
     </div>
-  )
-
-  if (!seller.handle) return content
-
-  return (
-    <LocalizedClientLink href={`/sellers/${seller.handle}`}>
-      {content}
-    </LocalizedClientLink>
   )
 }
