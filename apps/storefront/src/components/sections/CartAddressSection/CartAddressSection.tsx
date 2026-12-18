@@ -43,13 +43,19 @@ export const CartAddressSection = ({
       : true
   )
 
-  const [message, formAction] = useActionState(setAddresses, sameAsBilling)
+  const [message, formAction, isPending] = useActionState(setAddresses, null)
 
   useEffect(() => {
     if (!isAddress) {
       router.replace(pathname + "?step=address")
     }
   }, [isAddress])
+
+  useEffect(() => {
+    if (message === "success") {
+      router.replace(`${pathname}?step=delivery`)
+    }
+  }, [message, pathname, router])
 
   const handleEdit = () => {
     router.replace(pathname + "?step=address")
@@ -72,13 +78,7 @@ export const CartAddressSection = ({
           </Text>
         )}
       </div>
-      <form
-        action={async (data) => {
-          await formAction(data)
-          router.replace(`${pathname}?step=delivery`)
-          router.refresh()
-        }}
-      >
+      <form action={formAction}>
         {isOpen ? (
           <div className="pb-8">
             <ShippingAddress
@@ -91,6 +91,9 @@ export const CartAddressSection = ({
               className="mt-6"
               data-testid="submit-address-button"
               variant="tonal"
+              type="submit"
+              disabled={isPending}
+              loading={isPending}
             >
               {t.save}
             </Button>
