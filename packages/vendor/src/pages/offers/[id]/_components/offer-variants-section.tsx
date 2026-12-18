@@ -1,11 +1,9 @@
-import { Buildings, Component, CurrencyDollar, PencilSquare, Trash } from "@medusajs/icons"
+import { CurrencyDollar, PencilSquare, Trash } from "@medusajs/icons"
 import {
   Badge,
-  clx,
   Container,
   Heading,
   toast,
-  Tooltip,
   usePrompt,
 } from "@medusajs/ui"
 import { OfferDTO } from "@mercurjs/types"
@@ -29,49 +27,13 @@ import { OfferProductVariant } from "../../common/types"
 const PAGE_SIZE = 10
 const PREFIX = "ov"
 
-type OfferWithInventory = OfferDTO & {
-  inventory_item_link?: Array<{
-    inventory_item?: {
-      id?: string | null
-      location_levels?: Array<{
-        location_id?: string | null
-        stocked_quantity?: number | null
-      }> | null
-    } | null
-  }> | null
-}
-
 type OfferVariantRow = {
   id: string
   variant: OfferProductVariant
-  offer: OfferWithInventory
+  offer: OfferDTO
 }
 
 const skuOf = (row: OfferVariantRow) => row.offer.sku ?? row.variant.sku ?? ""
-
-const inventoryItemIdOf = (offer: OfferWithInventory) =>
-  offer.inventory_item_link?.find((link) => link.inventory_item?.id)?.inventory_item
-    ?.id ?? null
-
-const inventoryOf = (offer: OfferWithInventory) => {
-  const links = offer.inventory_item_link ?? []
-  let available = 0
-  const locations = new Set<string>()
-  for (const link of links) {
-    for (const level of link.inventory_item?.location_levels ?? []) {
-      available += level.stocked_quantity ?? 0
-      if (level.location_id) {
-        locations.add(level.location_id)
-      }
-    }
-  }
-  return {
-    hasItems: links.length > 0,
-    isKit: links.length > 1,
-    available,
-    locationCount: locations.size,
-  }
-}
 
 const matchesDateFilter = (
   value: string | Date | null | undefined,
@@ -157,40 +119,8 @@ const useColumns = ({
         }),
       ),
       columnHelper.display({
-        id: "inventory",
-        header: t("fields.inventory"),
-        cell: ({ row }) => {
-          const { hasItems, isKit, available, locationCount } = inventoryOf(
-            row.original.offer,
-          )
-          if (!hasItems) {
-            return <PlaceholderCell />
-          }
-          const text = t("products.variant.tableItem", {
-            availableCount: available,
-            locationCount,
-            count: locationCount,
-          })
-          return (
-            <Tooltip content={text}>
-              <div className="flex h-full w-full items-center gap-2 overflow-hidden">
-                {isKit && <Component className="text-ui-fg-subtle" />}
-                <span
-                  className={clx("truncate", {
-                    "text-ui-fg-error": available === 0,
-                  })}
-                >
-                  {text}
-                </span>
-              </div>
-            </Tooltip>
-          )
-        },
-      }),
-      columnHelper.display({
         id: "actions",
         cell: ({ row }) => {
-          const inventoryItemId = inventoryItemIdOf(row.original.offer)
           return (
             <ActionMenu
               groups={[
@@ -202,19 +132,6 @@ const useColumns = ({
                       label: t("actions.edit"),
                       onClick: () => onEdit(row.original.id),
                     },
-                    inventoryItemId
-                      ? {
-                          icon: <Buildings />,
-                          label: t("offers.detail.goToInventoryItem"),
-                          to: `/inventory/${inventoryItemId}`,
-                        }
-                      : {
-                          icon: <Buildings />,
-                          label: t("offers.detail.goToInventoryItem"),
-                          onClick: () => {},
-                          disabled: true,
-                          disabledTooltip: t("offers.detail.noInventoryItems"),
-                        },
                   ],
                 },
                 {
@@ -261,7 +178,7 @@ export const OfferVariantsSection = ({
         (variant.offers ?? []).map((offer) => ({
           id: offer.id,
           variant,
-          offer: offer as OfferWithInventory,
+          offer: offer as OfferDTO,
         })),
       ),
     [variants],
@@ -420,11 +337,6 @@ export const OfferVariantsSection = ({
                     label: t("offers.actions.edit_prices"),
                     icon: <CurrencyDollar />,
                     to: "edit-price",
-                  },
-                  {
-                    label: t("offers.actions.edit_stock_levels"),
-                    icon: <Buildings />,
-                    to: "edit-stock",
                   },
                 ],
               },

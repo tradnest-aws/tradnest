@@ -74,10 +74,6 @@ const useSettingRoutes = (): INavItem[] => {
         label: t("productTags.domain"),
         to: "/settings/product-tags",
       },
-      {
-        label: t("stockLocations.domain"),
-        to: "/settings/locations",
-      },
       ...extensionNavItems,
     ],
     [t, extensionNavItems],

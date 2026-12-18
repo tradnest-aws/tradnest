@@ -57,6 +57,32 @@ function mergeRoutes(
   return result;
 }
 
+const HIDDEN_INVENTORY_PATHS = new Set([
+  "inventory",
+  "reservations",
+  "locations",
+  "manage-items",
+  "edit-stock",
+])
+
+function hideInventoryManagementUi(routes: RouteObject[]): RouteObject[] {
+  return routes.flatMap((route) => {
+    const path = route.path?.replace(/^\/+/, "")
+    if (path && HIDDEN_INVENTORY_PATHS.has(path)) {
+      return []
+    }
+    if (!route.children) {
+      return [route]
+    }
+    return [
+      {
+        ...route,
+        children: hideInventoryManagementUi(route.children),
+      },
+    ]
+  })
+}
+
 export function getRouteMap({
   settingsRoutes: customSettingsRoutes,
   mainRoutes: customMainRoutes,
@@ -66,7 +92,7 @@ export function getRouteMap({
   mainRoutes: RouteObject[];
   publicRoutes?: RouteObject[];
 }) {
-  return [
+  return hideInventoryManagementUi([
     {
       element: <ProtectedRoute />,
       errorElement: <ErrorBoundary />,
@@ -2318,5 +2344,5 @@ export function getRouteMap({
         },
       ],
     },
-  ];
+  ]);
 }

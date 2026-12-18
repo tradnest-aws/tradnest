@@ -1,5 +1,4 @@
 import {
-  Buildings,
   CogSixTooth,
   CurrencyDollar,
   CreditCardRefresh,
@@ -343,17 +342,6 @@ export const useCoreRoutes = (): Omit<INavItem, "pathname">[] => {
         //   label: t("giftCards.domain"),
         //   to: "/gift-cards",
         // },
-      ],
-    },
-    {
-      icon: <Buildings />,
-      label: t("inventory.domain"),
-      to: "/inventory",
-      items: [
-        {
-          label: t("reservations.domain"),
-          to: "/reservations",
-        },
       ],
     },
     {

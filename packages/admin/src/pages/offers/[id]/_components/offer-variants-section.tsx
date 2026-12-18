@@ -1,7 +1,6 @@
-import { Component, Trash } from "@medusajs/icons"
+import { Trash } from "@medusajs/icons"
 import {
   Badge,
-  clx,
   Container,
   Heading,
   toast,
@@ -27,51 +26,14 @@ import { OfferProductVariant } from "../../common/types"
 const PAGE_SIZE = 10
 const PREFIX = "ov"
 
-/**
- * The `withOffers` wrap attaches per-location stock under each offer's
- * inventory link (`inventory_item_link`), which is not part of the base
- * `OfferDTO` — extend it locally just for the inventory cell.
- */
-type OfferWithInventory = OfferDTO & {
-  inventory_item_link?: Array<{
-    inventory_item?: {
-      location_levels?: Array<{
-        location_id?: string | null
-        stocked_quantity?: number | null
-      }> | null
-    } | null
-  }> | null
-}
-
 type OfferVariantRow = {
   // the offer id is also the table row id, so `row.id` resolves it
   id: string
   variant: OfferProductVariant
-  offer: OfferWithInventory
+  offer: OfferDTO
 }
 
 const skuOf = (row: OfferVariantRow) => row.offer.sku ?? row.variant.sku ?? ""
-
-const inventoryOf = (offer: OfferWithInventory) => {
-  const links = offer.inventory_item_link ?? []
-  let available = 0
-  const locations = new Set<string>()
-  for (const link of links) {
-    for (const level of link.inventory_item?.location_levels ?? []) {
-      available += level.stocked_quantity ?? 0
-      if (level.location_id) {
-        locations.add(level.location_id)
-      }
-    }
-  }
-  return {
-    hasItems: links.length > 0,
-    // More than one backing inventory item ⇒ the offer is an inventory kit.
-    isKit: links.length > 1,
-    available,
-    locationCount: locations.size,
-  }
-}
 
 const matchesDateFilter = (
   value: string | Date | null | undefined,
@@ -173,41 +135,6 @@ const useColumns = ({
         }),
       ),
       columnHelper.display({
-        id: "inventory",
-        header: t("fields.inventory"),
-        cell: ({ row }) => {
-          const { hasItems, isKit, available, locationCount } = inventoryOf(
-            row.original.offer,
-          )
-          if (!hasItems) {
-            return (
-              <div className="w-[160px]">
-                <span className="text-ui-fg-muted">-</span>
-              </div>
-            )
-          }
-          const text = t("products.variant.tableItem", {
-            availableCount: available,
-            locationCount,
-            count: locationCount,
-          })
-          return (
-            <Tooltip content={text}>
-              <div className="flex h-full w-[160px] items-center gap-2 overflow-hidden">
-                {isKit && <Component className="text-ui-fg-subtle" />}
-                <span
-                  className={clx("truncate", {
-                    "text-ui-fg-error": available === 0,
-                  })}
-                >
-                  {text}
-                </span>
-              </div>
-            </Tooltip>
-          )
-        },
-      }),
-      columnHelper.display({
         id: "actions",
         cell: ({ row }) => (
           <ActionMenu
@@ -253,7 +180,7 @@ export const OfferVariantsSection = ({
         (variant.offers ?? []).map((offer) => ({
           id: offer.id,
           variant,
-          offer: offer as OfferWithInventory,
+          offer: offer as OfferDTO,
         })),
       ),
     [variants],

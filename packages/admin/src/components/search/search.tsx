@@ -401,7 +401,9 @@ const CommandInput = forwardRef<
                 value={area}
                 onValueChange={(v) => setArea(v as SearchArea)}
               >
-                {SEARCH_AREAS.map((area) => (
+                {SEARCH_AREAS.filter(
+                  (area) => area !== "inventory" && area !== "location"
+                ).map((area) => (
                   <Fragment key={area}>
                     {area === "command" && <DropdownMenu.Separator />}
                     <DropdownMenu.RadioItem value={area}>

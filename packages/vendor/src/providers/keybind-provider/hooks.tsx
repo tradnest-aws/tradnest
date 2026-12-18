@@ -153,14 +153,6 @@ export const useGlobalShortcuts = () => {
     },
     {
       keys: {
-        Mac: ["G", "I"],
-      },
-      label: t("app.keyboardShortcuts.navigation.goToInventory"),
-      type: "pageShortcut",
-      to: "/inventory",
-    },
-    {
-      keys: {
         Mac: ["G", "L"],
       },
       label: t("app.keyboardShortcuts.navigation.goToPriceLists"),
@@ -207,14 +199,6 @@ export const useGlobalShortcuts = () => {
       label: t("app.keyboardShortcuts.settings.goToProductTypes"),
       type: "settingShortcut",
       to: "/settings/product-types",
-    },
-    {
-      keys: {
-        Mac: ["G", ",", "L"],
-      },
-      label: t("app.keyboardShortcuts.settings.goToLocations"),
-      type: "settingShortcut",
-      to: "/settings/locations",
     },
     // Commands
     {

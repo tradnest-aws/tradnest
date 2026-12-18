@@ -8,7 +8,6 @@ import { useOffer } from "../../../../../hooks/api/offers"
 import { OfferDTO } from "@mercurjs/types"
 import { OFFER_VARIANT_DETAIL_FIELDS } from "../../../common/constants"
 import { OfferDetail } from "../../../common/types"
-import { OfferInventorySection } from "../../_components/offer-inventory-section"
 import { OfferPricingSection } from "../../_components/offer-pricing-section"
 import { OfferStoreSidebar } from "../../_components/offer-store-sidebar"
 import {
@@ -54,7 +53,6 @@ const Root = ({ children }: { children?: ReactNode }) => {
           <TwoColumnPage.Main>
             <WidgetZone id="offer-variants.detail.main" data={typed}>
               <OfferVariantGeneralSection offer={typed} />
-              <OfferInventorySection offer={typed} />
             </WidgetZone>
           </TwoColumnPage.Main>
           <TwoColumnPage.Sidebar>
@@ -74,7 +72,6 @@ export const OfferVariantDetailPage = Object.assign(Root, {
   Main: TwoColumnPage.Main,
   Sidebar: TwoColumnPage.Sidebar,
   General: OfferVariantGeneralSection,
-  Inventory: OfferInventorySection,
   Shipping: OfferVariantShippingSection,
   Pricing: OfferPricingSection,
   Store: OfferStoreSidebar,

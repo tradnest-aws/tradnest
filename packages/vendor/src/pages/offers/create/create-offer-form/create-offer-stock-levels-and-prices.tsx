@@ -1,11 +1,10 @@
-import { HttpTypes } from "@medusajs/types";
+import type { HttpTypes } from "@medusajs/types";
 import { useMemo } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
 import {
   createDataGridHelper,
-  createDataGridLocationStockColumns,
   createDataGridPriceColumns,
   DataGrid,
 } from "../../../../components/data-grid";
@@ -15,7 +14,6 @@ import { defineTabMeta } from "../../../../components/tabbed-form/types";
 import { usePricePreferences } from "../../../../hooks/api/price-preferences";
 import { useCurrentSeller } from "../../../../hooks/api/sellers";
 import { useShippingProfiles } from "../../../../hooks/api/shipping-profiles";
-import { useStockLocations } from "../../../../hooks/api/stock-locations";
 import { CreateOfferFormValues, OfferVariantRow } from "./schema";
 
 type ShippingProfileLite = { id: string; name?: string | null };
@@ -46,7 +44,6 @@ const Root = () => {
   const { setCloseOnEscape } = useRouteModal();
 
   const { currency_code } = useCurrentSeller();
-  const { stock_locations } = useStockLocations({ limit: 100 });
   const { shipping_profiles } = useShippingProfiles({ limit: 100 }) as {
     shipping_profiles?: ShippingProfileLite[];
   };
@@ -76,9 +73,6 @@ const Root = () => {
 
   const columns = useColumns({
     currencyCode: currency_code,
-    stockLocations: stock_locations as
-      | HttpTypes.AdminStockLocation[]
-      | undefined,
     shippingProfiles: shipping_profiles ?? [],
     pricePreferences,
   });
@@ -100,7 +94,6 @@ const Root = () => {
 
 type ColumnArgs = {
   currencyCode?: string;
-  stockLocations?: HttpTypes.AdminStockLocation[];
   shippingProfiles?: ShippingProfileLite[];
   pricePreferences?: HttpTypes.AdminPricePreference[];
 };
@@ -109,7 +102,6 @@ const columnHelper = createDataGridHelper<GridRow, CreateOfferFormValues>();
 
 const useColumns = ({
   currencyCode,
-  stockLocations = [],
   shippingProfiles = [],
   pricePreferences = [],
 }: ColumnArgs) => {
@@ -192,18 +184,6 @@ const useColumns = ({
             />
           ),
       }),
-      ...createDataGridLocationStockColumns<GridRow, CreateOfferFormValues>({
-        stockLocations,
-        isReadyOnly: (context) => isGroup(context.row.original),
-        getFieldName: (context, index) => {
-          const row = context.row.original;
-          if (isGroup(row)) return null;
-          const location = stockLocations[index];
-          if (!location) return null;
-          return `variants.${row.__formIndex}.inventory.${location.id}`;
-        },
-        t,
-      }),
       ...createDataGridPriceColumns<GridRow, CreateOfferFormValues>({
         currencies,
         pricePreferences,
@@ -219,7 +199,7 @@ const useColumns = ({
         t,
       }),
     ];
-  }, [t, currencyCode, stockLocations, shippingProfiles, pricePreferences]);
+  }, [t, currencyCode, shippingProfiles, pricePreferences]);
 };
 
 Root._tabMeta = defineTabMeta<CreateOfferFormValues>({
