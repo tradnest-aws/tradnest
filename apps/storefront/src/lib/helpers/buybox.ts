@@ -26,7 +26,7 @@ export const getOfferCurrency = (
   fallback;
 
 export const getOfferStock = (offer: StoreOffer): number => {
-  if (offer.allow_backorder) {
+  if (offer.manage_inventory === false || offer.allow_backorder) {
     return Math.max(offer.inventory_quantity ?? 1, 1);
   }
   if (offer.inventory_quantity == null) {

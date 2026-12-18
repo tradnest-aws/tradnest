@@ -243,6 +243,16 @@ export const adminProductsMiddlewares: MiddlewareRoute[] = [
     ],
   },
   {
+    method: ["GET", "POST"],
+    matcher: "/admin/products/:id/variants/:variant_id/price",
+    policies: [
+      {
+        resource: PolicyResource.product_variant,
+        operation: PolicyOperation.update,
+      },
+    ],
+  },
+  {
     method: ["DELETE"],
     matcher: "/admin/products/:id/variants/:variant_id",
     middlewares: [

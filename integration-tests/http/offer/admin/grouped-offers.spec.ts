@@ -96,28 +96,34 @@ medusaIntegrationTestRunner({
                     },
                     seller1Headers
                 )
-                await api.post(
-                    `/vendor/offers`,
-                    {
-                        sku: "GROUPED-S1-B",
-                        variant_id: variantId,
-                        shipping_profile_id: sp1,
-                        inventory_items: [{}],
-                        prices: [{ amount: 1100, currency_code: "usd" }],
-                    },
-                    seller1Headers
-                )
-                await api.post(
-                    `/vendor/offers`,
-                    {
-                        sku: "GROUPED-S2",
-                        variant_id: variantId,
-                        shipping_profile_id: sp2,
-                        inventory_items: [{}],
-                        prices: [{ amount: 1500, currency_code: "usd" }],
-                    },
-                    seller2Headers
-                )
+                const secondOffer = await api
+                    .post(
+                        `/vendor/offers`,
+                        {
+                            sku: "GROUPED-S1-B",
+                            variant_id: variantId,
+                            shipping_profile_id: sp1,
+                            inventory_items: [{}],
+                            prices: [{ amount: 1100, currency_code: "usd" }],
+                        },
+                        seller1Headers
+                    )
+                    .catch((error) => error.response)
+                const otherSeller = await api
+                    .post(
+                        `/vendor/offers`,
+                        {
+                            sku: "GROUPED-S2",
+                            variant_id: variantId,
+                            shipping_profile_id: sp2,
+                            inventory_items: [{}],
+                            prices: [{ amount: 1500, currency_code: "usd" }],
+                        },
+                        seller2Headers
+                    )
+                    .catch((error) => error.response)
+                expect(secondOffer.status).toBeGreaterThanOrEqual(400)
+                expect(otherSeller.status).toBeGreaterThanOrEqual(400)
 
                 const res = await api.get(
                     `/admin/offers?group_by_seller=true&fields=${LIST_FIELDS}`,
@@ -129,13 +135,8 @@ medusaIntegrationTestRunner({
                 const rows = (res.data.offers as any[]).filter(
                     (row) => row.product_id === product.id
                 )
-                // store 1's two offers collapse into a single row; store 2 keeps one
-                expect(rows).toHaveLength(2)
-                expect(res.data.count).toBeGreaterThanOrEqual(2)
-
-                const bySeller = new Map(rows.map((r) => [r.seller_id, r]))
-                expect(bySeller.has(seller1.id)).toBe(true)
-                expect(bySeller.has(seller2.id)).toBe(true)
+                expect(rows).toHaveLength(1)
+                expect(rows[0].seller_id).toEqual(seller1.id)
 
                 for (const row of rows) {
                     // rows are plain OfferDTO: id is an offer id, with product/seller hydrated
@@ -169,28 +170,34 @@ medusaIntegrationTestRunner({
                     },
                     seller1Headers
                 )
-                await api.post(
-                    `/vendor/offers`,
-                    {
-                        sku: "FLAT-S1-B",
-                        variant_id: variantId,
-                        shipping_profile_id: sp1,
-                        inventory_items: [{}],
-                        prices: [{ amount: 1100, currency_code: "usd" }],
-                    },
-                    seller1Headers
-                )
-                await api.post(
-                    `/vendor/offers`,
-                    {
-                        sku: "FLAT-S2",
-                        variant_id: variantId,
-                        shipping_profile_id: sp2,
-                        inventory_items: [{}],
-                        prices: [{ amount: 1500, currency_code: "usd" }],
-                    },
-                    seller2Headers
-                )
+                const secondOffer = await api
+                    .post(
+                        `/vendor/offers`,
+                        {
+                            sku: "FLAT-S1-B",
+                            variant_id: variantId,
+                            shipping_profile_id: sp1,
+                            inventory_items: [{}],
+                            prices: [{ amount: 1100, currency_code: "usd" }],
+                        },
+                        seller1Headers
+                    )
+                    .catch((error) => error.response)
+                const otherSeller = await api
+                    .post(
+                        `/vendor/offers`,
+                        {
+                            sku: "FLAT-S2",
+                            variant_id: variantId,
+                            shipping_profile_id: sp2,
+                            inventory_items: [{}],
+                            prices: [{ amount: 1500, currency_code: "usd" }],
+                        },
+                        seller2Headers
+                    )
+                    .catch((error) => error.response)
+                expect(secondOffer.status).toBeGreaterThanOrEqual(400)
+                expect(otherSeller.status).toBeGreaterThanOrEqual(400)
 
                 const res = await api.get(`/admin/offers`, adminHeaders)
 
@@ -198,8 +205,7 @@ medusaIntegrationTestRunner({
                 const rows = (res.data.offers as any[]).filter(
                     (row) => row.product_id === product.id
                 )
-                // no grouping: every offer is its own row
-                expect(rows).toHaveLength(3)
+                expect(rows).toHaveLength(1)
             })
 
             it("scopes the grouped list to a single store via seller_id", async () => {
@@ -228,17 +234,20 @@ medusaIntegrationTestRunner({
                     },
                     seller1Headers
                 )
-                await api.post(
-                    `/vendor/offers`,
-                    {
-                        sku: "SCOPED-S2",
-                        variant_id: variantId,
-                        shipping_profile_id: sp2,
-                        inventory_items: [{}],
-                        prices: [{ amount: 1500, currency_code: "usd" }],
-                    },
-                    seller2Headers
-                )
+                const otherSeller = await api
+                    .post(
+                        `/vendor/offers`,
+                        {
+                            sku: "SCOPED-S2",
+                            variant_id: variantId,
+                            shipping_profile_id: sp2,
+                            inventory_items: [{}],
+                            prices: [{ amount: 1500, currency_code: "usd" }],
+                        },
+                        seller2Headers
+                    )
+                    .catch((error) => error.response)
+                expect(otherSeller.status).toBeGreaterThanOrEqual(400)
 
                 const res = await api.get(
                     `/admin/offers?group_by_seller=true&seller_id=${seller1.id}`,
@@ -279,17 +288,20 @@ medusaIntegrationTestRunner({
                     },
                     seller1Headers
                 )
-                await api.post(
-                    `/vendor/offers`,
-                    {
-                        sku: "DETAIL-S2",
-                        variant_id: variantId,
-                        shipping_profile_id: sp2,
-                        inventory_items: [{}],
-                        prices: [{ amount: 1500, currency_code: "usd" }],
-                    },
-                    seller2Headers
-                )
+                const otherSeller = await api
+                    .post(
+                        `/vendor/offers`,
+                        {
+                            sku: "DETAIL-S2",
+                            variant_id: variantId,
+                            shipping_profile_id: sp2,
+                            inventory_items: [{}],
+                            prices: [{ amount: 1500, currency_code: "usd" }],
+                        },
+                        seller2Headers
+                    )
+                    .catch((error) => error.response)
+                expect(otherSeller.status).toBeGreaterThanOrEqual(400)
 
                 const fields =
                     "id,variants.id,variants.offers.id,variants.offers.seller_id"
@@ -308,7 +320,7 @@ medusaIntegrationTestRunner({
                     `/admin/products/${product.id}?fields=${fields}`,
                     adminHeaders
                 )
-                expect(all.data.product.variants[0].offers).toHaveLength(2)
+                expect(all.data.product.variants[0].offers).toHaveLength(1)
             })
         })
     },
