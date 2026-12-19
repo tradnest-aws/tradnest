@@ -8,8 +8,10 @@ import { CartAddressSection } from '@/components/sections/CartAddressSection/Car
 import CartPaymentSection from '@/components/sections/CartPaymentSection/CartPaymentSection';
 import CartReview from '@/components/sections/CartReview/CartReview';
 import CartShippingMethodsSection from '@/components/sections/CartShippingMethodsSection/CartShippingMethodsSection';
-import { retrieveCart } from '@/lib/data/cart';
+import { listParkedOrders, retrieveCart } from '@/lib/data/cart';
 import { retrieveCustomer } from '@/lib/data/customer';
+import { getMarketCopy } from '@/lib/i18n/market-copy';
+import { getStorefrontLanguage } from '@/lib/i18n/language-cookie';
 import { listCartShippingMethods } from '@/lib/data/fulfillment';
 import { listCartPaymentMethods } from '@/lib/data/payment';
 import { headers } from 'next/headers';
@@ -43,11 +45,21 @@ async function CheckoutPageContent({}) {
 
   const shippingMethods = await listCartShippingMethods(cart.id, false);
   const paymentMethods = await listCartPaymentMethods(cart.region?.id ?? '');
-  const customer = await retrieveCustomer();
+  const [customer, parkedOrders, language] = await Promise.all([
+    retrieveCustomer(),
+    listParkedOrders().catch(() => []),
+    getStorefrontLanguage(),
+  ]);
+  const market = getMarketCopy(language);
 
   return (
     <PaymentWrapper cart={cart}>
       <main className="container" data-testid="checkout-page">
+        {parkedOrders.length ? (
+          <p className="mb-4 text-sm text-secondary" data-testid="checkout-parked-remain">
+            {market.checkoutActiveOnly}
+          </p>
+        ) : null}
         <div className="grid gap-8 lg:grid-cols-11">
           <div className="flex flex-col gap-4 lg:col-span-6" data-testid="checkout-steps-container">
             <CartAddressSection

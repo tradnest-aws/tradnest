@@ -38,32 +38,32 @@ export const CartItemsProducts = ({
             className="flex gap-2 rounded-sm border p-1"
           >
             <LocalizedClientLink href={`/products/${product.product_handle}`}>
-              <div className="w-[100px] h-[132px] flex items-center justify-center" data-testid="cart-item-image">
+              <div className="flex h-[72px] w-[56px] items-center justify-center" data-testid="cart-item-image">
                 {product.thumbnail ? (
                   <Image
                     src={decodeURIComponent(product.thumbnail)}
                     alt="Product thumbnail"
-                    width={100}
-                    height={132}
-                    className="h-[132px] w-[100px] rounded-xs object-contain"
+                    width={56}
+                    height={72}
+                    className="h-[72px] w-[56px] rounded-xs object-contain"
                   />
                 ) : (
                   <Image
                     src={'/images/placeholder.svg'}
                     alt="Product thumbnail"
-                    width={50}
-                    height={66}
-                    className="h-[66px] w-[50px] rounded-xs object-contain opacity-30"
+                    width={40}
+                    height={48}
+                    className="h-[48px] w-[40px] rounded-xs object-contain opacity-30"
                   />
                 )}
               </div>
             </LocalizedClientLink>
 
-            <div className="w-full p-2">
-              <div className="flex justify-between lg:mb-4">
-                <LocalizedClientLink href={`/products/${product.product_handle}`}>
-                  <div className="mb-4 w-[100px] md:w-[200px] lg:mb-0 lg:w-[280px]">
-                    <h3 className="heading-xs truncate uppercase" data-testid="cart-item-title">
+            <div className="w-full min-w-0 p-2">
+              <div className="flex justify-between gap-2 lg:mb-4">
+                <LocalizedClientLink href={`/products/${product.product_handle}`} className="min-w-0 flex-1">
+                  <div className="mb-4 lg:mb-0">
+                    <h3 className="heading-xs uppercase" data-testid="cart-item-title">
                       {product.product_title}
                       {product.subtitle && ` - ${product.subtitle}`}
                     </h3>

@@ -13,6 +13,10 @@ export default defineConfig(({ mode }) => {
     env.VITE_MERCUR_BACKEND_URL || env.MERCUR_BACKEND_URL
 
   return {
+    server: {
+      host: "127.0.0.1",
+      allowedHosts: true,
+    },
     resolve: {
       alias: {
         // `@mercurjs/vendor/extension-targets` is a build-time marker module the

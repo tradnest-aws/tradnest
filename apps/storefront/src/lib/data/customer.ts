@@ -134,6 +134,9 @@ export async function login(formData: FormData) {
 }
 
 export async function signout() {
+  const { rememberOpenActiveOrder } = await import('@/lib/data/cart');
+  await rememberOpenActiveOrder().catch(() => undefined);
+
   await removeAuthToken();
 
   const customerCacheTag = await getCacheTag('customers');

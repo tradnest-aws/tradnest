@@ -1,7 +1,5 @@
 'use client';
 
-import { useState } from 'react';
-
 import { zodResolver } from '@hookform/resolvers/zod';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -10,8 +8,12 @@ import { FieldError, FieldValues, FormProvider, useForm, useFormContext } from '
 import { Button } from '@/components/atoms';
 import { Alert } from '@/components/atoms/Alert/Alert';
 import { LabeledInput } from '@/components/cells';
+import { useSession } from '@/components/providers';
+import { restoreActiveOrder } from '@/lib/data/cart';
 import { login, transferCart } from '@/lib/data/customer';
 import { toast } from '@/lib/helpers/toast';
+import { getMarketCopy } from '@/lib/i18n/market-copy';
+import Spinner from '@/icons/spinner';
 
 import { LoginFormData, loginFormSchema } from './schema';
 import { resolveLoginSubmit } from './login-submit';
@@ -35,7 +37,8 @@ export const LoginForm = () => {
 
 const Form = () => {
   const t = useCopy();
-  const [submitError, setSubmitError] = useState<string | null>(null);
+  const { language } = useSession();
+  const market = getMarketCopy(language);
   const {
     handleSubmit,
     register,
@@ -55,9 +58,9 @@ const Form = () => {
     const outcome = resolveLoginSubmit(res, t.genericError);
 
     if (outcome.type === 'continue') {
-      setSubmitError(null);
       try {
         await transferCart();
+        await restoreActiveOrder();
       } catch {
         // Session is already stored. Cart merge should not block entry.
       }
@@ -65,19 +68,10 @@ const Form = () => {
       return;
     }
 
-    setSubmitError(outcome.message);
     toast.error({ title: outcome.message });
   };
 
-  const clearApiError = () => {
-    if (!submitError) return;
-    setSubmitError(null);
-  };
-
   const getAuthMessage = () => {
-    if (submitError) {
-      return submitError;
-    }
     if (isSessionExpired) {
       return t.sessionExpired;
     }
@@ -118,22 +112,15 @@ const Form = () => {
                 placeholder={t.emailPlaceholder}
                 error={errors.email as FieldError}
                 data-testid="login-email-input"
-                {...register('email', {
-                  onChange: clearApiError
-                })}
+                {...register('email')}
               />
               <LabeledInput
                 label={t.passwordLabel}
                 placeholder={t.passwordPlaceholder}
                 type="password"
-                error={
-                  (errors.password as FieldError) ||
-                  (submitError ? ({ message: submitError } as FieldError) : undefined)
-                }
+                error={errors.password as FieldError}
                 data-testid="login-password-input"
-                {...register('password', {
-                  onChange: clearApiError
-                })}
+                {...register('password')}
               />
             </div>
 
@@ -146,11 +133,18 @@ const Form = () => {
             </Link>
 
             <Button
-              className="mt-8 w-full uppercase"
+              className="mt-8 inline-flex w-full items-center justify-center uppercase !bg-[#ff6b4a] !text-[#17211f] hover:!bg-[#ff8065] active:!bg-[#ff6b4a] disabled:!bg-[#ff6b4a] disabled:!text-[#17211f]"
               disabled={isSubmitting}
               data-testid="login-submit-button"
             >
-              {t.login}
+              {isSubmitting ? (
+                <span className="inline-flex items-center justify-center gap-2">
+                  <Spinner color="#17211f" />
+                  {market.attemptingLogin}
+                </span>
+              ) : (
+                t.login
+              )}
             </Button>
           </form>
         </div>
@@ -165,7 +159,7 @@ const Form = () => {
           >
             <Button
               variant="tonal"
-              className="mt-8 flex w-full justify-center uppercase"
+              className="mt-8 flex w-full justify-center uppercase !bg-black !text-white hover:!bg-neutral-800 active:!bg-black"
             >
               {t.createBuyerAccount}
             </Button>

@@ -1,6 +1,6 @@
 "use client"
 
-import { FormEvent, useState } from "react"
+import { FormEvent, useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 
 import { TradnestLogo } from "@/components/atoms/TradnestLogo/TradnestLogo"
@@ -32,6 +32,24 @@ export function MarketHeader({
   const { cart } = useCartContext()
   const [megaOpen, setMegaOpen] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
+  const mobileNavRef = useRef<HTMLElement>(null)
+  const mobileMenuRef = useRef<HTMLButtonElement>(null)
+  const megaMenuRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!mobileOpen && !megaOpen) return
+    const closeOnOutside = (event: PointerEvent) => {
+      const target = event.target
+      if (!(target instanceof Node)) return
+      if (mobileNavRef.current?.contains(target)) return
+      if (mobileMenuRef.current?.contains(target)) return
+      if (megaMenuRef.current?.contains(target)) return
+      setMobileOpen(false)
+      setMegaOpen(false)
+    }
+    document.addEventListener("pointerdown", closeOnOutside)
+    return () => document.removeEventListener("pointerdown", closeOnOutside)
+  }, [mobileOpen, megaOpen])
   const [query, setQuery] = useState("")
   const count = cart?.items?.reduce((total, item) => total + (item.quantity || 0), 0) ?? 0
   const accountHref = businessConnected ? "/user" : isLoggedIn ? "/user/settings" : "/login"
@@ -52,32 +70,33 @@ export function MarketHeader({
 
   return (
     <>
-      <div className="trade-banner">
-        <span>{t.wholesaleVerified}</span>
-        <div>
-          <label className="language-select">
-            <span>{t.language}</span>
-            <select
-              value={language}
-              aria-label={t.language}
-              onChange={(event) => changeLanguage(event.target.value)}
-            >
-              <option value="he">עברית</option>
-              <option value="en">English</option>
-              <option value="ar">العربية</option>
-            </select>
-          </label>
-          <i />
-          <LocalizedClientLink href="/register">{t.join}</LocalizedClientLink>
-          <i />
-          <LocalizedClientLink href={accountHref}>
-            {businessConnected ? t.account : t.connect}
-          </LocalizedClientLink>
-        </div>
-      </div>
       <header>
+        <div className="trade-banner">
+          <span>{t.wholesaleVerified}</span>
+          <div>
+            <label className="language-select">
+              <span>{t.language}</span>
+              <select
+                value={language}
+                aria-label={t.language}
+                onChange={(event) => changeLanguage(event.target.value)}
+              >
+                <option value="he">עברית</option>
+                <option value="en">English</option>
+                <option value="ar">العربية</option>
+              </select>
+            </label>
+            <i />
+            <LocalizedClientLink href="/register">{t.join}</LocalizedClientLink>
+            <i />
+            <LocalizedClientLink href={accountHref}>
+              {businessConnected ? t.account : t.connect}
+            </LocalizedClientLink>
+          </div>
+        </div>
         <div className="market-header">
           <button
+            ref={mobileMenuRef}
             className="mobile-menu"
             type="button"
             aria-label={t.menu}
@@ -116,13 +135,15 @@ export function MarketHeader({
               <span>{t.saved}</span>
             </LocalizedClientLink>
             <LocalizedClientLink href="/cart" className="cart-action">
-              <Icon name="bag" />
+              <span className="cart-bag">
+                <Icon name="bag" />
+                <b>{count}</b>
+              </span>
               <span>{t.cart}</span>
-              <b>{count}</b>
             </LocalizedClientLink>
           </div>
         </div>
-        <nav className={mobileOpen ? "market-nav mobile-open" : "market-nav"}>
+        <nav ref={mobileNavRef} className={mobileOpen ? "market-nav mobile-open" : "market-nav"}>
           <button className="all-categories" type="button" onClick={() => setMegaOpen((open) => !open)}>
             <Icon name="boxes" /> {t.allCategories} <Icon name="chevron" />
           </button>
@@ -134,7 +155,7 @@ export function MarketHeader({
           <span>{t.buyerProtection}</span>
         </nav>
         {megaOpen ? (
-          <div className="mega-menu">
+          <div className="mega-menu" ref={megaMenuRef}>
             <div className="mega-heading">
               <span>{t.browseCategories}</span>
               <button type="button" aria-label={t.close} onClick={() => setMegaOpen(false)}>

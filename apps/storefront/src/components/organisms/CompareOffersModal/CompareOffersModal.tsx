@@ -29,7 +29,7 @@ export const CompareOffersModal = ({
 }) => {
   const t = useCopy()
   const { isLoggedIn, businessConnected, language } = useSession()
-  const { requestAdd, dialog, isAddingItem } = useSupplierCart({
+  const { requestAdd, isAddingItem } = useSupplierCart({
     language,
     locale,
     businessConnected,
@@ -49,7 +49,6 @@ export const CompareOffersModal = ({
   }
 
   return (
-    <>
     <Modal
       heading={t.compareOffersHeading(ranked.length)}
       onClose={onClose}
@@ -122,7 +121,5 @@ export const CompareOffersModal = ({
         })}
       </div>
     </Modal>
-    {dialog}
-    </>
   )
 }

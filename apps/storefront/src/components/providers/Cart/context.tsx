@@ -11,7 +11,9 @@ interface CartContextInterface {
     offerId: string;
     quantity: number;
     countryCode: string;
-  }) => Promise<void>;
+    sellerId?: string;
+    sellerName?: string;
+  }) => Promise<{ parkedSellerName: string | null }>;
   removeCartItem: (lineId: string) => Promise<void>;
   updateCartItem: (lineId: string, quantity: number) => Promise<void>;
   refreshCart: () => Promise<Cart | null>;

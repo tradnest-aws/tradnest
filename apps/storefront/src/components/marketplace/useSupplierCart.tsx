@@ -1,19 +1,13 @@
 "use client"
 
-import { useState } from "react"
 import { useRouter } from "next/navigation"
 
 import { useCartContext } from "@/components/providers"
-import { deleteLineItem } from "@/lib/data/cart"
-import { cartHasAnotherSeller, isSingleSellerCartError } from "@/lib/helpers/single-seller-cart"
-import { sellerInitials } from "@/lib/catalog/market-listing"
+import { isSingleSellerCartError } from "@/lib/helpers/single-seller-cart"
 import { localizeHref } from "@/lib/helpers/locale-path"
 import { getMarketCopy } from "@/lib/i18n/market-copy"
 import type { StorefrontLanguage } from "@/lib/i18n/language"
 import { toast } from "@/lib/helpers/toast"
-import { useCopy } from "@/lib/i18n/useCopy"
-
-import { Icon } from "./Icon"
 
 export type CartAddRequest = {
   offerId: string
@@ -21,26 +15,6 @@ export type CartAddRequest = {
   sellerName: string
   countryCode: string
   quantity?: number
-}
-
-type CartLine = {
-  id: string
-  metadata?: Record<string, unknown> | null
-  offer?: {
-    seller?: { id?: string | null; name?: string | null } | null
-    seller_id?: string | null
-  } | null
-}
-
-const lineSeller = (items: CartLine[] | null | undefined) => {
-  for (const item of items ?? []) {
-    const seller = item.offer?.seller
-    const id = seller?.id || item.offer?.seller_id
-    if (typeof id === "string" && id) {
-      return { id, name: seller?.name?.trim() || "" }
-    }
-  }
-  return null
 }
 
 export function useSupplierCart({
@@ -56,10 +30,7 @@ export function useSupplierCart({
 }) {
   const router = useRouter()
   const t = getMarketCopy(language)
-  const account = useCopy()
-  const { addToCart, cart, refreshCart, isAddingItem } = useCartContext()
-  const [pending, setPending] = useState<CartAddRequest | null>(null)
-  const [replacing, setReplacing] = useState(false)
+  const { addToCart, isAddingItem } = useCartContext()
 
   const gate = () => {
     if (!isLoggedIn) {
@@ -73,88 +44,32 @@ export function useSupplierCart({
     return true
   }
 
-  const commit = async (request: CartAddRequest) => {
+  const requestAdd = async (request: CartAddRequest) => {
+    if (!gate()) return
     try {
-      await addToCart({
+      const result = await addToCart({
         offerId: request.offerId,
         quantity: request.quantity ?? 1,
         countryCode: request.countryCode,
+        sellerId: request.sellerId,
+        sellerName: request.sellerName,
       })
-      return true
+      if (result.parkedSellerName !== null) {
+        toast.info({ title: t.parkedToast(result.parkedSellerName) })
+      }
+      router.refresh()
     } catch (error) {
-      if (isSingleSellerCartError(error)) {
-        setPending(request)
-        return false
+      const message = error instanceof Error ? error.message : ""
+      if (message.includes("LOGIN_REQUIRED")) {
+        router.push(localizeHref("/login?sessionRequired=true", locale))
+        return
       }
       toast.error({
-        title: account.addToCartError,
-        description: account.addToCartErrorHint,
+        title: t.addFailed,
+        description: isSingleSellerCartError(error) ? t.oneSupplierRule : undefined,
       })
-      return false
     }
   }
 
-  const requestAdd = async (request: CartAddRequest) => {
-    if (!gate()) return
-    const items = (cart?.items ?? []) as CartLine[]
-    if (cartHasAnotherSeller(items, request.sellerId)) {
-      setPending(request)
-      return
-    }
-    await commit(request)
-  }
-
-  const confirmReplace = async () => {
-    if (!pending) return
-    setReplacing(true)
-    try {
-      const ids = ((cart?.items ?? []) as CartLine[]).map((item) => item.id).filter(Boolean)
-      for (const id of ids) {
-        await deleteLineItem(id)
-      }
-      const added = await commit(pending)
-      if (added) {
-        setPending(null)
-        await refreshCart()
-        router.push(localizeHref("/cart", locale))
-      }
-    } finally {
-      setReplacing(false)
-    }
-  }
-
-  const current = lineSeller((cart?.items ?? []) as CartLine[])
-
-  const dialog = pending ? (
-    <div className="modal-backdrop">
-      <div className="conflict-modal" role="dialog" aria-modal="true">
-        <span className="conflict-icon">
-          <Icon name="boxes" />
-        </span>
-        <h2>{t.startNewCart}</h2>
-        <p>{t.currentCartCopy}</p>
-        <div className="supplier-switch">
-          <div>
-            <span className="supplier-avatar">{sellerInitials(current?.name || t.suppliers)}</span>
-            <small>{t.currentCart}</small>
-            <b>{current?.name || t.suppliers}</b>
-          </div>
-          <Icon name="arrow" />
-          <div>
-            <span className="supplier-avatar">{sellerInitials(pending.sellerName)}</span>
-            <small>{t.newCart}</small>
-            <b>{pending.sellerName}</b>
-          </div>
-        </div>
-        <button className="primary-button" type="button" onClick={confirmReplace} disabled={replacing}>
-          {t.clearStart}
-        </button>
-        <button className="text-button" type="button" onClick={() => setPending(null)}>
-          {t.keepCart}
-        </button>
-      </div>
-    </div>
-  ) : null
-
-  return { requestAdd, dialog, isAddingItem: isAddingItem || replacing }
+  return { requestAdd, isAddingItem }
 }
