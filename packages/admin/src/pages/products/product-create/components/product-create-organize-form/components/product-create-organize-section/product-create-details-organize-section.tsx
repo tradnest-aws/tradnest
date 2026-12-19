@@ -1,5 +1,4 @@
 import { Heading } from "@medusajs/ui"
-import { useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 
 import { Form } from "../../../../../../../components/common/form"
@@ -53,11 +52,6 @@ export const ProductCreateOrganizationSection = () => {
         label: seller.name,
         value: seller.id,
       })),
-  })
-
-  const isGloballyAvailable = useWatch({
-    control: form.control,
-    name: "globally_available",
   })
 
   return (
@@ -168,42 +162,34 @@ export const ProductCreateOrganizationSection = () => {
           optional
           data-testid="product-create-organize-section-discountable-switch"
         />
-        <SwitchBox
-          control={form.control}
-          name="globally_available"
-          label={t("products.fields.globally_available.label")}
-          description={t("products.fields.globally_available.hint")}
-          optional
-          data-testid="product-create-organize-section-globally-available-switch"
-        />
       </div>
-      {!isGloballyAvailable && (
-        <Form.Field
-          control={form.control}
-          name="seller_ids"
-          render={({ field }) => {
-            return (
-              <Form.Item data-testid="product-create-organize-section-stores-item">
-                <Form.Label data-testid="product-create-organize-section-stores-label">
-                  {t("products.fields.stores.label")}
-                </Form.Label>
-                <Form.Control data-testid="product-create-organize-section-stores-control">
-                  <Combobox
-                    {...field}
-                    value={field.value ?? []}
-                    options={sellers.options}
-                    searchValue={sellers.searchValue}
-                    onSearchValueChange={sellers.onSearchValueChange}
-                    fetchNextPage={sellers.fetchNextPage}
-                    data-testid="product-create-organize-section-stores-input"
-                  />
-                </Form.Control>
-                <Form.ErrorMessage />
-              </Form.Item>
-            )
-          }}
-        />
-      )}
+      <Form.Field
+        control={form.control}
+        name="seller_ids"
+        render={({ field }) => {
+          return (
+            <Form.Item data-testid="product-create-organize-section-stores-item">
+              <Form.Label data-testid="product-create-organize-section-stores-label">
+                {t("products.fields.stores.label")}
+              </Form.Label>
+              <Form.Control data-testid="product-create-organize-section-stores-control">
+                <Combobox
+                  value={field.value?.[0] ?? ""}
+                  onChange={(value) =>
+                    field.onChange(typeof value === "string" && value ? [value] : [])
+                  }
+                  options={sellers.options}
+                  searchValue={sellers.searchValue}
+                  onSearchValueChange={sellers.onSearchValueChange}
+                  fetchNextPage={sellers.fetchNextPage}
+                  data-testid="product-create-organize-section-stores-input"
+                />
+              </Form.Control>
+              <Form.ErrorMessage />
+            </Form.Item>
+          )
+        }}
+      />
     </div>
   )
 }
