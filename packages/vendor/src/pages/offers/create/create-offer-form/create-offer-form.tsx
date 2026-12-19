@@ -209,24 +209,16 @@ export const CreateOfferForm = () => {
         });
       }
 
-      const stock_levels: { location_id: string; stocked_quantity: number }[] = [];
-      for (const [locationId, level] of Object.entries(row.inventory ?? {})) {
-        if (!level?.checked) continue;
-        stock_levels.push({
-          location_id: locationId,
-          stocked_quantity: numericOrZero(level.quantity),
-        });
-      }
-
       return {
         sku,
         variant_id: row.variant_id,
         shipping_profile_id: row.shipping_profile_id,
         prices,
+        manage_inventory: false,
         inventory_items: [
           {
             title: row.variant_title,
-            stock_levels,
+            stock_levels: [],
           },
         ],
       };

@@ -194,7 +194,7 @@ export const prepareOfferInventoryInput = (
         id: item.id,
         inventory_item_id: inventoryItemId,
         required_quantity: requiredQuantity,
-        manage_inventory: offer.manage_inventory ?? true,
+        manage_inventory: offer.manage_inventory ?? false,
         allow_backorder: offer.allow_backorder ?? false,
         quantity: item.quantity,
         location_ids: Array.from(dedup),

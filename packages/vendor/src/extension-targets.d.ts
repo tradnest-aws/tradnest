@@ -134,20 +134,17 @@ declare module "@mercurjs/dashboard-sdk" {
     "collections": true
     "customer-groups": true
     "customers": true
-    "inventory": true
     "offers": true
     "orders": true
     "payouts": true
     "price-lists": true
     "products": true
     "promotions": true
-    "reservations": true
     "reviews": true
   }
 
   interface NavParentRegistry {
     "customers": true
-    "inventory": true
     "orders": true
     "payouts": true
     "price-lists": true

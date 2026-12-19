@@ -10,7 +10,7 @@ const Offer = model
     sku: model.text().searchable(),
     ean: model.text().searchable().nullable(),
     upc: model.text().searchable().nullable(),
-    manage_inventory: model.boolean().default(true),
+    manage_inventory: model.boolean().default(false),
     allow_backorder: model.boolean().default(false),
     created_by: model.text(),
     variant_count: model.number().computed(),

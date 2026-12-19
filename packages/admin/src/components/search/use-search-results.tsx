@@ -349,6 +349,9 @@ const useDebouncedSearch = (value: string | undefined, delay: number) => {
 }
 
 function isAreaEnabled(area: SearchArea, currentArea: SearchArea) {
+  if (currentArea === "inventory" || currentArea === "location") {
+    return false
+  }
   if (area === "all") {
     return true
   }

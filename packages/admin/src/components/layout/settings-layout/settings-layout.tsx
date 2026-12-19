@@ -97,10 +97,6 @@ const useSettingRoutes = (): INavItem[] => {
         to: "/settings/attributes",
       },
       {
-        label: t("stockLocations.domain"),
-        to: "/settings/locations",
-      },
-      {
         label: t("commissions.domain"),
         to: "/settings/commissions",
       },

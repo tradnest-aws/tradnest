@@ -170,22 +170,22 @@ medusaIntegrationTestRunner({
                 expect(res.data.cart.items[0].quantity).toEqual(100)
             })
 
-            it("managed offer without backorders blocks over-stock adds", async () => {
+            it("a request to manage stock is ignored and the line still adds", async () => {
                 const { offer } = await seedSellerOffer({
                     email: "managed@test.com",
                     name: "Managed",
                     offerPrice: 2500,
+                    manage_inventory: true,
                     inventory_items: [{ stocked: 3 }],
                 })
+
+                expect(offer.manage_inventory).toEqual(false)
 
                 const cart = await createCart()
                 const res = await addLine(cart.id, offer.id, 10)
 
-                expect(res.status).toBeGreaterThanOrEqual(400)
-                expect(res.status).toBeLessThan(500)
-                expect(JSON.stringify(res.data)).toMatch(
-                    /INSUFFICIENT_INVENTORY|stock/i
-                )
+                expect(res.status).toEqual(200)
+                expect(res.data.cart.items[0].quantity).toEqual(10)
             })
 
             it("backorder offer is purchasable past stock", async () => {
@@ -205,7 +205,7 @@ medusaIntegrationTestRunner({
                 expect(res.data.cart.items[0].quantity).toEqual(100)
             })
 
-            it("kit is all-or-nothing: a short component blocks the sale", async () => {
+            it("a short kit no longer blocks the sale", async () => {
                 const { offer } = await seedSellerOffer({
                     email: "kit-short@test.com",
                     name: "KitShort",
@@ -219,8 +219,8 @@ medusaIntegrationTestRunner({
                 const cart = await createCart()
                 const res = await addLine(cart.id, offer.id, 2)
 
-                expect(res.status).toBeGreaterThanOrEqual(400)
-                expect(res.status).toBeLessThan(500)
+                expect(res.status).toEqual(200)
+                expect(res.data.cart.items[0].quantity).toEqual(2)
             })
 
             it("kit with every component covered adds successfully", async () => {
@@ -275,12 +275,12 @@ medusaIntegrationTestRunner({
                 const updated = (
                     await api.post(
                         `/vendor/offers/${offer.id}`,
-                        { manage_inventory: true, allow_backorder: false },
+                        { manage_inventory: true, allow_backorder: true },
                         headers
                     )
                 ).data.offer
 
-                expect(updated.manage_inventory).toEqual(true)
+                expect(updated.manage_inventory).toEqual(false)
                 expect(updated.allow_backorder).toEqual(false)
             })
         })
