@@ -3,7 +3,9 @@ import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { useRouteModal } from "@components/modals"
+import { variantsQueryKeys } from "@hooks/api/products"
 import { useCurrentSeller } from "@hooks/api/sellers"
+import { queryClient } from "@lib/query-client"
 import { fetchQuery } from "@lib/client/client"
 
 export const VariantPriceField = ({
@@ -52,6 +54,7 @@ export const VariantPriceField = ({
         { method: "POST", body: { amount: parsed } },
       )
       toast.success(t("actions.save"))
+      await queryClient.invalidateQueries({ queryKey: variantsQueryKeys.lists() })
       handleSuccess()
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("general.unknownError"))

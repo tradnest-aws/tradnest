@@ -28,6 +28,8 @@ import {
 } from "../../../../../hooks/api/products";
 import { useDataTable } from "../../../../../hooks/use-data-table";
 import { useQueryParams } from "../../../../../hooks/use-query-params";
+import { getStylizedAmount } from "../../../../../lib/money-amount-helpers";
+import { variantListPrice } from "./variant-list-price";
 
 const PAGE_SIZE = 10;
 const PREFIX = "pv";
@@ -53,7 +55,8 @@ export const ProductVariantSection = ({
       limit: PAGE_SIZE,
       created_at: created_at ? JSON.parse(created_at) : undefined,
       updated_at: updated_at ? JSON.parse(updated_at) : undefined,
-      fields: "title,sku,created_at,updated_at,*options,*options.option",
+      fields:
+        "title,sku,created_at,updated_at,*options,*options.option,*offers,*offers.prices",
     },
     {
       placeholderData: keepPreviousData,
@@ -236,6 +239,18 @@ const useColumns = (product: HttpTypes.AdminProduct) => {
         cell: ({ getValue }) => {
           const value = getValue();
           return value ? value : <span className="text-ui-fg-muted">-</span>;
+        },
+      }),
+      columnHelper.display({
+        id: "price",
+        header: t("fields.price"),
+        cell: ({ row }) => {
+          const price = variantListPrice(row.original);
+          return price ? (
+            getStylizedAmount(price.amount, price.currency_code)
+          ) : (
+            <span className="text-ui-fg-muted">-</span>
+          );
         },
       }),
       ...attributeColumns,
