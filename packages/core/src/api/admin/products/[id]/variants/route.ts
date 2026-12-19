@@ -7,6 +7,7 @@ import { AdditionalData } from "@medusajs/framework/types"
 import { HttpTypes } from "@mercurjs/types"
 
 import { createProductVariantsWorkflow } from "@medusajs/medusa/core-flows"
+import { wrapProductVariantsWithOffers } from "../../../../utils"
 import { AdminCreateProductVariantType } from "../../validators"
 
 export const GET = async (
@@ -16,12 +17,27 @@ export const GET = async (
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
   const productId = req.params.id
 
+  const withOffers = req.queryConfig.fields.some((field) =>
+    field.includes("offers")
+  )
+  if (withOffers) {
+    req.queryConfig.fields = req.queryConfig.fields.filter(
+      (field) => !field.includes("offers")
+    )
+  }
+
   const { data: variants, metadata } = await query.graph({
     entity: "variant",
     fields: req.queryConfig.fields,
     filters: { ...req.filterableFields, product_id: productId },
     pagination: req.queryConfig.pagination,
   })
+
+  if (withOffers) {
+    await wrapProductVariantsWithOffers(req.scope, [
+      { variants: variants as { id: string; offers?: unknown[] }[] },
+    ])
+  }
 
   res.json({
     variants,
