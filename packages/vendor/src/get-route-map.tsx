@@ -48,6 +48,7 @@ const HIDDEN_INVENTORY_PATHS = new Set([
   "locations",
   "manage-items",
   "edit-stock",
+  "offers",
 ])
 
 function hideInventoryManagementUi(routes: RouteObject[]): RouteObject[] {

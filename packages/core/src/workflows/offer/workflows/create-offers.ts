@@ -22,6 +22,7 @@ import { CreateOfferDTO, MercurModules, OfferDTO } from "@mercurjs/types"
 
 import {
   addOfferPricesStep,
+  assertSingleSellerOfferStep,
   createOffersStep,
   ensureVariantPriceSetsStep,
 } from "../steps"
@@ -54,6 +55,15 @@ export const createOffersWorkflow: ReturnWorkflow<
   createOffersWorkflowId,
   function (input: CreateOffersWorkflowInput) {
     const validate = createHook("validate", { input })
+
+    assertSingleSellerOfferStep(
+      transform({ input }, ({ input }) => ({
+        offers: input.offers.map((offer) => ({
+          variant_id: offer.variant_id,
+          seller_id: offer.seller_id,
+        })),
+      })),
+    )
 
     const variantIds = transform({ input }, ({ input }) =>
       Array.from(new Set(input.offers.map((o) => o.variant_id))),

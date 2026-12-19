@@ -250,6 +250,17 @@ export const vendorProductsMiddlewares: MiddlewareRoute[] = [
     ],
   },
   {
+    method: ["GET", "POST"],
+    matcher: "/vendor/products/:id/variants/:variant_id/price",
+    middlewares: [requireSellerOwnsProduct],
+    policies: [
+      {
+        resource: PolicyResource.product_variant,
+        operation: PolicyOperation.update,
+      },
+    ],
+  },
+  {
     method: ["DELETE"],
     matcher: "/vendor/products/:id/variants/:variant_id",
     middlewares: [requireSellerOwnsProduct],

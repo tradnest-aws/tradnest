@@ -24,7 +24,8 @@ const ShippingAddress = ({
   const t = useCopy()
   const pathname = usePathname()
 
-  const locale = pathname.split("/")[1]
+  const pathLocale = pathname.split("/")[1] ?? ""
+  const locale = /^[a-z]{2}$/i.test(pathLocale) ? pathLocale.toLowerCase() : "il"
   const [formData, setFormData] = useState<Record<string, any>>({
     "shipping_address.first_name": cart?.shipping_address?.first_name || "",
     "shipping_address.last_name": cart?.shipping_address?.last_name || "",

@@ -22,6 +22,8 @@ import {
 } from "@lib/form-helpers"
 import { optionalInt } from "@lib/validation"
 
+import { VariantPriceField } from "./variant-price-field"
+
 type ProductEditVariantFormProps = {
   product: HttpTypes.AdminProduct
   variant: HttpTypes.AdminProductVariant
@@ -391,6 +393,9 @@ export const ProductEditVariantForm = ({
             />
           </div>
         </RouteDrawer.Body>
+        <div className="px-6 pb-4">
+          <VariantPriceField productId={product.id} variantId={variant.id} />
+        </div>
         <RouteDrawer.Footer>
           <div className="flex items-center justify-end gap-x-2">
             <RouteDrawer.Close asChild>

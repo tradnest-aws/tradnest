@@ -17,7 +17,6 @@ import {
   StoreOffer,
 } from "@/lib/helpers/buybox"
 import { Chat } from "@/components/organisms/Chat/Chat"
-import { CompareOffersModal } from "@/components/organisms/CompareOffersModal/CompareOffersModal"
 import { RequestQuoteModal } from "@/components/organisms/RequestQuoteModal/RequestQuoteModal"
 import { SellerDTO } from "@mercurjs/types"
 import { hasConnectedBusinessAccount } from "@/lib/helpers/business-account"
@@ -59,7 +58,6 @@ export const ProductDetailsHeader = ({
   const { addToCart, onAddToCart, cart, isAddingItem } = useCartContext()
   const router = useRouter()
   const { allSearchParams } = useGetAllSearchParams()
-  const [isCompareOpen, setIsCompareOpen] = useState(false)
   const [isQuoteOpen, setIsQuoteOpen] = useState(false)
   const isLoggedIn = Boolean(user)
   const businessConnected = hasConnectedBusinessAccount(user)
@@ -97,8 +95,6 @@ export const ProductDetailsHeader = ({
   const rankedVariantOffers =
     variantOffers.length > 0 ? variantOffers : offers
   const winnerOffer = getBuyboxWinner(rankedVariantOffers)
-  const otherOffersCount = Math.max(rankedVariantOffers.length - 1, 0)
-
   const offerAmount = winnerOffer ? getOfferAmount(winnerOffer) : null
   const offerCurrency = winnerOffer
     ? getOfferCurrency(
@@ -245,27 +241,6 @@ export const ProductDetailsHeader = ({
         >
           {t.requestQuote}
         </Button>
-      )}
-      {otherOffersCount > 0 && (
-        <Button
-          variant="tonal"
-          onClick={() => setIsCompareOpen(true)}
-          className="w-full mb-4 rounded-xl"
-          data-testid="compare-offers-button"
-        >
-          {t.compareOffers(otherOffersCount)}
-        </Button>
-      )}
-      {isCompareOpen && (
-        <CompareOffersModal
-          offers={rankedVariantOffers}
-          locale={locale}
-          variantLabel={
-            product.variants?.find(({ id }) => id === variantId)?.title ||
-            undefined
-          }
-          onClose={() => setIsCompareOpen(false)}
-        />
       )}
       {isQuoteOpen && user && seller && (
         <RequestQuoteModal
