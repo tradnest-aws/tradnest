@@ -454,7 +454,7 @@
         "requiredAttributeSelect": "This attribute is required by the marketplace. Please select value.",
         "requiredAttributeEnter": "This attribute is required by the marketplace. Please enter value.",
         "requiredAttributeMultiSelect": "This attribute is required by the marketplace. Please select at least one value.",
-        "requiredStore": "Please select at least one store",
+        "requiredStore": "Please select a store",
         "requiredTitle": "Please enter a title",
         "requiredCategory": "Please select a category"
       },

@@ -1,6 +1,7 @@
 import { z } from "zod"
 import { i18n } from "../../../components/utilities/i18n/i18n"
 import { optionalInt } from "../../../lib/validation"
+import { hasSingleStore } from "../common/single-store"
 import { decorateVariantsWithDefaultValues } from "./utils"
 
 export const MediaSchema = z.object({
@@ -43,11 +44,12 @@ export const ProductCreateSchema = z
     handle: z.string().optional(),
     description: z.string().optional(),
     discountable: z.boolean(),
-    globally_available: z.boolean(),
     type_id: z.string().optional(),
     collection_id: z.string().optional(),
     category_id: z.string().min(1, i18n.t("products.create.errors.requiredCategory")),
-    seller_ids: z.array(z.string()).optional(),
+    seller_ids: z
+      .array(z.string())
+      .refine(hasSingleStore, i18n.t("products.create.errors.requiredStore")),
     tags: z.array(z.string()).optional(),
     origin_country: z.string().optional(),
     material: z.string().optional(),
@@ -74,15 +76,6 @@ export const ProductCreateSchema = z
     media: z.array(MediaSchema).optional(),
   })
   .superRefine((data, ctx) => {
-    if (!data.globally_available && !data.seller_ids?.length) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["seller_ids"],
-        message: i18n.t("products.create.errors.requiredStore"),
-      })
-    }
-
-    // Validate required attributes have values
     data.attributes?.forEach((attr, index) => {
       if (!attr.is_required) return
 
@@ -141,7 +134,6 @@ export const PRODUCT_CREATE_FORM_DEFAULTS: Partial<
   z.infer<typeof ProductCreateSchema>
 > = {
   discountable: true,
-  globally_available: true,
   seller_ids: [],
   tags: [],
   variants: decorateVariantsWithDefaultValues([

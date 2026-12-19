@@ -458,7 +458,7 @@
         "requiredAttributeSelect": "מאפיין זה נדרש על ידי השוק. יש לבחור ערך.",
         "requiredAttributeEnter": "מאפיין זה נדרש על ידי השוק. יש להזין ערך.",
         "requiredAttributeMultiSelect": "מאפיין זה נדרש על ידי השוק. יש לבחור לפחות ערך אחד.",
-        "requiredStore": "יש לבחור לפחות חנות אחת",
+        "requiredStore": "יש לבחור חנות",
         "requiredTitle": "יש להזין כותרת",
         "requiredCategory": "יש לבחור קטגוריה"
       },

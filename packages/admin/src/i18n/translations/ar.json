@@ -481,7 +481,7 @@
         "requiredAttributeSelect": "هذه السمة مطلوبة من قبل السوق. يرجى اختيار قيمة.",
         "requiredAttributeEnter": "هذه السمة مطلوبة من قبل السوق. يرجى إدخال قيمة.",
         "requiredAttributeMultiSelect": "هذه السمة مطلوبة من قبل السوق. يرجى اختيار قيمة واحدة على الأقل.",
-        "requiredStore": "يرجى اختيار متجر واحد على الأقل",
+        "requiredStore": "يرجى اختيار متجر",
         "requiredTitle": "يرجى إدخال عنوان",
         "requiredCategory": "يرجى اختيار فئة"
       },

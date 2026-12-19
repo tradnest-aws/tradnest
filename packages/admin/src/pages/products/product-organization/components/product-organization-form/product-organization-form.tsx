@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next";
 import * as zod from "zod";
 
 import { Form } from "../../../../../components/common/form";
-import { SwitchBox } from "../../../../../components/common/switch-box";
 import { Combobox } from "../../../../../components/inputs/combobox";
 import { RouteDrawer, useRouteModal } from "../../../../../components/modals";
 import { KeyboundForm } from "../../../../../components/utilities/keybound-form";
@@ -18,6 +17,7 @@ import {
 import { useComboboxData } from "../../../../../hooks/use-combobox-data";
 import { sdk } from "../../../../../lib/client";
 import { SingleCategoryCombobox } from "../../../common/components/category-combobox";
+import { hasSingleStore } from "../../../common/single-store";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
@@ -31,17 +31,9 @@ const ProductOrganizationSchema = zod
     collection_id: zod.string().nullable(),
     category_id: zod.string().optional(),
     tag_ids: zod.array(zod.string()),
-    globally_available: zod.boolean(),
-    seller_ids: zod.array(zod.string()),
-  })
-  .superRefine((data, ctx) => {
-    if (!data.globally_available && !data.seller_ids.length) {
-      ctx.addIssue({
-        code: zod.ZodIssueCode.custom,
-        path: ["seller_ids"],
-        message: i18n.t("products.create.errors.requiredStore"),
-      });
-    }
+    seller_ids: zod
+      .array(zod.string())
+      .refine(hasSingleStore, i18n.t("products.create.errors.requiredStore")),
   });
 
 export const ProductOrganizationForm = ({
@@ -98,20 +90,17 @@ export const ProductOrganizationForm = ({
       collection_id: product.collection_id ?? "",
       category_id: product.categories?.[0]?.id ?? "",
       tag_ids: product.tags?.map((t) => t.id) || [],
-      globally_available: initialSellerIds.length === 0,
-      seller_ids: initialSellerIds,
+      seller_ids: initialSellerIds.slice(0, 1),
     },
     resolver: zodResolver(ProductOrganizationSchema),
   });
-
-  const isGloballyAvailable = form.watch("globally_available");
 
   const { mutateAsync, isPending } = useUpdateProduct(product.id);
   const { mutateAsync: linkSellers, isPending: isLinkingSellers } =
     useLinkProductSellers(product.id);
 
   const handleSubmit = form.handleSubmit(async (data) => {
-    const desiredSellerIds = data.globally_available ? [] : data.seller_ids;
+    const desiredSellerIds = data.seller_ids;
     const add = desiredSellerIds.filter(
       (id) => !initialSellerIds.includes(id),
     );
@@ -261,41 +250,35 @@ export const ProductOrganizationForm = ({
                 );
               }}
             />
-            <SwitchBox
+            <Form.Field
               control={form.control}
-              name="globally_available"
-              label={t("products.fields.globally_available.label")}
-              description={t("products.fields.globally_available.hint")}
-              optional
-              data-testid="product-organization-form-globally-available-switch"
+              name="seller_ids"
+              render={({ field }) => {
+                return (
+                  <Form.Item data-testid="product-organization-form-stores-item">
+                    <Form.Label data-testid="product-organization-form-stores-label">
+                      {t("products.fields.stores.label")}
+                    </Form.Label>
+                    <Form.Control data-testid="product-organization-form-stores-control">
+                      <Combobox
+                        value={field.value?.[0] ?? ""}
+                        onChange={(value) =>
+                          field.onChange(
+                            typeof value === "string" && value ? [value] : [],
+                          )
+                        }
+                        options={sellers.options}
+                        searchValue={sellers.searchValue}
+                        onSearchValueChange={sellers.onSearchValueChange}
+                        fetchNextPage={sellers.fetchNextPage}
+                        data-testid="product-organization-form-stores-combobox"
+                      />
+                    </Form.Control>
+                    <Form.ErrorMessage data-testid="product-organization-form-stores-error" />
+                  </Form.Item>
+                );
+              }}
             />
-            {!isGloballyAvailable && (
-              <Form.Field
-                control={form.control}
-                name="seller_ids"
-                render={({ field }) => {
-                  return (
-                    <Form.Item data-testid="product-organization-form-stores-item">
-                      <Form.Label data-testid="product-organization-form-stores-label">
-                        {t("products.fields.stores.label")}
-                      </Form.Label>
-                      <Form.Control data-testid="product-organization-form-stores-control">
-                        <Combobox
-                          {...field}
-                          value={field.value ?? []}
-                          options={sellers.options}
-                          searchValue={sellers.searchValue}
-                          onSearchValueChange={sellers.onSearchValueChange}
-                          fetchNextPage={sellers.fetchNextPage}
-                          data-testid="product-organization-form-stores-combobox"
-                        />
-                      </Form.Control>
-                      <Form.ErrorMessage data-testid="product-organization-form-stores-error" />
-                    </Form.Item>
-                  );
-                }}
-              />
-            )}
           </div>
         </RouteDrawer.Body>
         <RouteDrawer.Footer data-testid="product-organization-form-footer">
