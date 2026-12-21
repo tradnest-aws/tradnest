@@ -452,31 +452,77 @@ ensure_host_stack() {
   fi
 }
 
+ensure_postgres_password_auth() {
+  local hba result
+  for hba in /var/lib/pgsql/data/pg_hba.conf /var/lib/pgsql/15/data/pg_hba.conf; do
+    [[ -f "$hba" ]] || continue
+    result="$(python3 - "$hba" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+lines = path.read_text().splitlines()
+out = []
+changed = False
+for line in lines:
+    stripped = line.strip()
+    if stripped.startswith("#") or not stripped:
+        out.append(line)
+        continue
+    parts = stripped.split()
+    if (
+        len(parts) >= 5
+        and parts[0] in ("host", "hostssl", "hostnossl")
+        and parts[4] in ("ident", "peer", "trust")
+        and ("127.0.0.1" in parts[3] or parts[3] in ("::1/128", "::1"))
+    ):
+        parts[4] = "scram-sha-256"
+        out.append(" ".join(parts))
+        changed = True
+        continue
+    out.append(line)
+text = "\n".join(out) + "\n"
+if "127.0.0.1/32" not in text:
+    text += "host all all 127.0.0.1/32 scram-sha-256\n"
+    changed = True
+if changed:
+    path.write_text(text)
+    print("changed")
+else:
+    print("ok")
+PY
+)"
+    if [[ "$result" == "changed" ]]; then
+      log "Updated $hba to scram-sha-256 for 127.0.0.1"
+      systemctl reload postgresql 2>/dev/null || systemctl reload postgresql-15 2>/dev/null || \
+        systemctl restart postgresql 2>/dev/null || systemctl restart postgresql-15 2>/dev/null || true
+    fi
+  done
+}
+
 ensure_local_database() {
   local api_env="$DEPLOY_DIR/apps/api/.env"
   mkdir -p "$(dirname "$api_env")"
   touch "$api_env"
-  if grep -qE '^DATABASE_URL=.+' "$api_env"; then
-    return 0
-  fi
-  log "No DATABASE_URL — creating local Postgres database tradnest"
   if ! command -v psql >/dev/null 2>&1; then
     echo "psql is not installed; cannot bootstrap DATABASE_URL" >&2
     return 1
   fi
-  sudo -u postgres psql -v ON_ERROR_STOP=1 -c "SELECT 1 FROM pg_roles WHERE rolname='tradnest'" | grep -q 1 || \
+  log "Ensuring local Postgres role/database tradnest and password auth on 127.0.0.1"
+  sudo -u postgres psql -tAc "SELECT 1 FROM pg_roles WHERE rolname='tradnest'" | grep -q 1 || \
     sudo -u postgres psql -v ON_ERROR_STOP=1 -c "CREATE USER tradnest WITH PASSWORD 'tradnest' SUPERUSER CREATEDB;"
-  sudo -u postgres psql -v ON_ERROR_STOP=1 -c "SELECT 1 FROM pg_database WHERE datname='tradnest'" | grep -q 1 || \
+  sudo -u postgres psql -v ON_ERROR_STOP=1 -c "ALTER USER tradnest WITH PASSWORD 'tradnest';"
+  sudo -u postgres psql -tAc "SELECT 1 FROM pg_database WHERE datname='tradnest'" | grep -q 1 || \
     sudo -u postgres createdb -O tradnest tradnest
-  local hba
-  for hba in /var/lib/pgsql/data/pg_hba.conf /var/lib/pgsql/15/data/pg_hba.conf; do
-    [[ -f "$hba" ]] || continue
-    if ! grep -qE '127\.0\.0\.1/32' "$hba"; then
-      echo "host all all 127.0.0.1/32 scram-sha-256" >>"$hba"
-      systemctl reload postgresql 2>/dev/null || systemctl reload postgresql-15 2>/dev/null || true
-    fi
-  done
-  upsert "$api_env" DATABASE_URL "postgres://tradnest:tradnest@127.0.0.1:5432/tradnest"
+  ensure_postgres_password_auth
+  if ! grep -qE '^DATABASE_URL=.+' "$api_env"; then
+    upsert "$api_env" DATABASE_URL "postgres://tradnest:tradnest@127.0.0.1:5432/tradnest"
+  fi
+  if ! PGPASSWORD=tradnest psql -h 127.0.0.1 -U tradnest -d tradnest -c 'SELECT 1' >/dev/null 2>&1; then
+    echo "Postgres still rejects tradnest@127.0.0.1 after pg_hba update" >&2
+    grep -nE '127\.0\.0\.1|::1' /var/lib/pgsql/data/pg_hba.conf /var/lib/pgsql/15/data/pg_hba.conf 2>/dev/null || true
+    return 1
+  fi
 }
 
 install_nginx_vhost() {
