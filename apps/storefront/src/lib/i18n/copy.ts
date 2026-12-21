@@ -557,4 +557,5 @@ const he: typeof en = {
 
 export type StorefrontCopy = typeof en
 
-export const getCopy = (_locale: string): StorefrontCopy => he
+export const getCopy = (locale: string): StorefrontCopy =>
+  locale.toLowerCase().startsWith("en") ? en : he
