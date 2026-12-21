@@ -36,4 +36,4 @@ fi
 
 echo "No $ADMIN_INDEX — starting medusa develop (NODE_ENV=development)"
 export NODE_ENV=development
-exec bun x medusa develop
+exec bun --bun x medusa develop

@@ -13,11 +13,11 @@ export PATH="/usr/local/bin:/root/.bun/bin:/home/ubuntu/.bun/bin:/home/ec2-user/
 
 log() { echo "[cutover $(date +'%H:%M:%S')] $*" >&2; }
 
-# medusa-config.ts is ESM+module.exports. Production config loading fails with
-# "Cannot use import statement with CommonJS-only features". CLI and develop
-# must run as development until a medusa production build exists.
+# The medusa bin has a Node shebang. Node loads medusa-config.ts as CJS and
+# throws "Cannot use import statement with CommonJS-only features" because the
+# file uses ESM import plus module.exports. bun --bun ignores the shebang.
 medusa_cli() {
-  ( cd "$DEPLOY_DIR/apps/api" && NODE_ENV=development bun x medusa "$@" )
+  ( cd "$DEPLOY_DIR/apps/api" && NODE_ENV=development bun --bun x medusa "$@" )
 }
 
 if [[ "$(id -u)" -ne 0 ]]; then
@@ -94,7 +94,7 @@ ensure_platform_admin() {
     cd "$DEPLOY_DIR/apps/api" && \
     TRADNEST_ADMIN_EMAIL=rafat@tradnest.il \
     TRADNEST_ADMIN_PASSWORD=supersecret \
-    NODE_ENV=development bun x medusa exec ./src/scripts/ensure-admin-user.ts
+    NODE_ENV=development bun --bun x medusa exec ./src/scripts/ensure-admin-user.ts
   )
 }
 
@@ -379,7 +379,7 @@ publishable_key_works() {
 create_publishable_key() {
   local out key
   log "Creating a new publishable API key via Medusa (DB token is hashed; only create returns pk_)"
-  out="$(cd "$DEPLOY_DIR/apps/api" && NODE_ENV=development bun x medusa exec ./src/scripts/ensure-publishable-key.ts 2>&1)" || {
+  out="$(cd "$DEPLOY_DIR/apps/api" && NODE_ENV=development bun --bun x medusa exec ./src/scripts/ensure-publishable-key.ts 2>&1)" || {
     echo "$out" >&2
     return 1
   }
