@@ -13,6 +13,13 @@ export PATH="/usr/local/bin:/root/.bun/bin:/home/ubuntu/.bun/bin:/home/ec2-user/
 
 log() { echo "[cutover $(date +'%H:%M:%S')] $*" >&2; }
 
+# medusa-config.ts is ESM+module.exports. Production config loading fails with
+# "Cannot use import statement with CommonJS-only features". CLI and develop
+# must run as development until a medusa production build exists.
+medusa_cli() {
+  ( cd "$DEPLOY_DIR/apps/api" && NODE_ENV=development bun x medusa "$@" )
+}
+
 if [[ "$(id -u)" -ne 0 ]]; then
   echo "Run as root (sudo)" >&2
   exit 1
@@ -87,7 +94,7 @@ ensure_platform_admin() {
     cd "$DEPLOY_DIR/apps/api" && \
     TRADNEST_ADMIN_EMAIL=rafat@tradnest.il \
     TRADNEST_ADMIN_PASSWORD=supersecret \
-    bunx medusa exec ./src/scripts/ensure-admin-user.ts
+    NODE_ENV=development bun x medusa exec ./src/scripts/ensure-admin-user.ts
   )
 }
 
@@ -372,7 +379,7 @@ publishable_key_works() {
 create_publishable_key() {
   local out key
   log "Creating a new publishable API key via Medusa (DB token is hashed; only create returns pk_)"
-  out="$(cd "$DEPLOY_DIR/apps/api" && bun x medusa exec ./src/scripts/ensure-publishable-key.ts 2>&1)" || {
+  out="$(cd "$DEPLOY_DIR/apps/api" && NODE_ENV=development bun x medusa exec ./src/scripts/ensure-publishable-key.ts 2>&1)" || {
     echo "$out" >&2
     return 1
   }
@@ -1015,7 +1022,7 @@ if [[ "${TRADNEST_STEP:-}" == "seed" ]]; then
   verify_admin_session_cookie
   verify_admin_products
   log "Seeding Israel / Hebrew demo catalog"
-  ( cd "$DEPLOY_DIR/apps/api" && bunx medusa exec ./src/scripts/seed-israel-he.ts )
+  medusa_cli exec ./src/scripts/seed-israel-he.ts
   exit 0
 fi
 
@@ -1038,7 +1045,7 @@ fi
 ensure_local_database
 
 upsert "$API_ENV" PORT "$API_PORT"
-upsert "$API_ENV" NODE_ENV production
+upsert "$API_ENV" NODE_ENV development
 upsert "$API_ENV" STORE_CORS "$PUBLIC_ORIGIN,http://127.0.0.1:$STORE_PORT"
 upsert "$API_ENV" ADMIN_CORS "$PUBLIC_ORIGIN,http://127.0.0.1:9000"
 upsert "$API_ENV" VENDOR_CORS "$PUBLIC_ORIGIN"
@@ -1091,8 +1098,8 @@ cd "$DEPLOY_DIR/apps/api"
 # define those links; an unattended "select all" would DELETE them.
 # --skip-links runs module migrations only (including quote_request).
 # --execute-safe then creates Mercur's new link tables and ignores deletes.
-bunx medusa db:migrate --skip-links
-bunx medusa db:sync-links --execute-safe
+medusa_cli db:migrate --skip-links
+medusa_cli db:sync-links --execute-safe
 ensure_product_id_columns
 
 build_admin_dashboard
