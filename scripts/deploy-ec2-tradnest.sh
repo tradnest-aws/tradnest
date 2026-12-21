@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 # Inspect or deploy Tradnest on the eu-north-1 EC2 box.
 #
+# AZTrade staging (i-00290a4abaa5cded4, branch cursor/aztrade-b2b-storefront):
+#   AWS_PROFILE=tradnest ./scripts/deploy-ec2-aztrade-staging.sh inspect
+#   AWS_PROFILE=tradnest ./scripts/deploy-ec2-aztrade-staging.sh deploy
+#   AWS_PROFILE=tradnest ./scripts/deploy-ec2-aztrade-staging.sh cutover
+#
 # Run on a machine that has AWS profile `tradnest` (your Mac, not the cloud VM):
 #
 #   AWS_PROFILE=tradnest ./scripts/deploy-ec2-tradnest.sh ensure-ssm
@@ -15,8 +20,9 @@ set -euo pipefail
 
 PROFILE="${AWS_PROFILE:-tradnest}"
 REGION="${AWS_REGION:-eu-north-1}"
-INSTANCE_ID="${TRADNEST_INSTANCE_ID:-i-001784445ba93c534}"
-PUBLIC_IP="${TRADNEST_PUBLIC_IP:-13.60.11.98}"
+DEFAULT_INSTANCE_ID="i-001784445ba93c534"
+DEFAULT_PUBLIC_IP="13.60.11.98"
+INSTANCE_ID="${TRADNEST_INSTANCE_ID:-$DEFAULT_INSTANCE_ID}"
 REPO_URL="${TRADNEST_REPO_URL:-https://github.com/tradnest-aws/tradnest.git}"
 BRANCH="${TRADNEST_BRANCH:-cursor/b2b-multi-vendor-storefront-81d5}"
 DEPLOY_DIR="${TRADNEST_DEPLOY_DIR:-/opt/tradnest}"
@@ -51,6 +57,41 @@ aws_regional() {
   shift
   aws sts get-caller-identity >/dev/null
   aws "$service" --region "$REGION" "$@"
+}
+
+# Cutover writes TRADNEST_PUBLIC_ORIGIN from this IP. Do not keep the default
+# production address when targeting another instance.
+resolve_public_ip() {
+  if [[ -n "${TRADNEST_PUBLIC_IP:-}" ]]; then
+    PUBLIC_IP="$TRADNEST_PUBLIC_IP"
+    return
+  fi
+  if [[ -n "${TRADNEST_SSH_HOST:-}" && "$TRADNEST_SSH_HOST" == *@* ]]; then
+    PUBLIC_IP="${TRADNEST_SSH_HOST##*@}"
+    return
+  fi
+  if [[ "$INSTANCE_ID" == "$DEFAULT_INSTANCE_ID" ]]; then
+    PUBLIC_IP="$DEFAULT_PUBLIC_IP"
+    return
+  fi
+  need_aws
+  local ip
+  ip="$(aws_regional ec2 describe-instances \
+    --instance-ids "$INSTANCE_ID" \
+    --query 'Reservations[0].Instances[0].PublicIpAddress' \
+    --output text 2>/dev/null || true)"
+  if [[ -z "$ip" || "$ip" == "None" ]]; then
+    ip="$(aws_regional ec2 describe-instances \
+      --instance-ids "$INSTANCE_ID" \
+      --query 'Reservations[0].Instances[0].PrivateIpAddress' \
+      --output text 2>/dev/null || true)"
+  fi
+  if [[ -z "$ip" || "$ip" == "None" ]]; then
+    echo "Could not resolve an IP for $INSTANCE_ID in $REGION. Set TRADNEST_PUBLIC_IP or AWS_REGION." >&2
+    exit 1
+  fi
+  PUBLIC_IP="$ip"
+  log "Resolved $INSTANCE_ID → $PUBLIC_IP"
 }
 
 ssm_online() {
@@ -253,6 +294,8 @@ PY
     --query '{Status:Status,Stdout:StandardOutputContent,Stderr:StandardErrorContent}' \
     --output json
 }
+
+resolve_public_ip
 
 INSPECT_REMOTE=$(cat <<'REMOTE'
 set -eu
