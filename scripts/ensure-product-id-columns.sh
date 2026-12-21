@@ -45,10 +45,14 @@ PY
 )"
 
 if ! command -v psql >/dev/null 2>&1; then
-  echo "ensure-product-id-columns: installing postgresql-client"
-  export DEBIAN_FRONTEND=noninteractive
-  apt-get update -y
-  apt-get install -y postgresql-client
+  echo "ensure-product-id-columns: installing postgresql client"
+  if command -v dnf >/dev/null 2>&1; then
+    dnf install -y postgresql15 || dnf install -y postgresql
+  else
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update -y
+    apt-get install -y postgresql-client
+  fi
 fi
 
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$SQL_FILE"

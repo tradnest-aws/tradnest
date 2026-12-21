@@ -217,8 +217,26 @@ open_ssh() {
     --output text)"
   echo
   echo "SSH from this Mac (use the .pem that matches key pair: $key):"
-  echo "  TRADNEST_SSH_HOST=ubuntu@$PUBLIC_IP AWS_PROFILE=$PROFILE $0 inspect"
-  echo "  ssh -i ~/.ssh/${key}.pem ubuntu@$PUBLIC_IP"
+  echo "  Amazon Linux: TRADNEST_SSH_HOST=ec2-user@$PUBLIC_IP AWS_PROFILE=$PROFILE $0 inspect"
+  echo "  Ubuntu:       TRADNEST_SSH_HOST=ubuntu@$PUBLIC_IP AWS_PROFILE=$PROFILE $0 inspect"
+  echo "  ssh -i ~/.ssh/${key}.pem ec2-user@$PUBLIC_IP"
+}
+
+open_http() {
+  need_aws
+  local sg
+  sg="$(aws_regional ec2 describe-instances \
+    --instance-ids "$INSTANCE_ID" \
+    --query 'Reservations[0].Instances[0].SecurityGroups[0].GroupId' \
+    --output text)"
+  log "Authorizing tcp/80 from 0.0.0.0/0 on $sg"
+  aws_regional ec2 authorize-security-group-ingress \
+    --group-id "$sg" \
+    --protocol tcp \
+    --port 80 \
+    --cidr "0.0.0.0/0" \
+    >/dev/null 2>&1 || log "Rule may already exist (ok)"
+  echo "HTTP: http://$PUBLIC_IP/"
 }
 
 run_remote() {
@@ -248,7 +266,7 @@ run_remote() {
       echo "SSM still not Online. The agent may be missing on the AMI." >&2
       echo "Open SSH from this Mac, then rerun:" >&2
       echo "  AWS_PROFILE=$PROFILE $0 open-ssh" >&2
-      echo "  TRADNEST_SSH_HOST=ubuntu@$PUBLIC_IP TRADNEST_SSH_KEY=~/.ssh/<keypair>.pem AWS_PROFILE=$PROFILE $0 $ACTION" >&2
+      echo "  TRADNEST_SSH_HOST=ec2-user@$PUBLIC_IP TRADNEST_SSH_KEY=~/.ssh/<keypair>.pem AWS_PROFILE=$PROFILE $0 $ACTION" >&2
       exit 1
     fi
   fi
@@ -276,7 +294,7 @@ PY
 
   log "Waiting for command $cmd_id"
   local status="Pending"
-  for _ in $(seq 1 90); do
+  for _ in $(seq 1 240); do
     status="$(aws_regional ssm get-command-invocation \
       --command-id "$cmd_id" \
       --instance-id "$INSTANCE_ID" \
@@ -302,6 +320,9 @@ set -eu
 echo "=== identity ==="
 id; hostname; date -Is; uname -a
 echo
+echo "=== os ==="
+cat /etc/os-release 2>/dev/null || true
+echo
 echo "=== listeners ==="
 (ss -tlnp || netstat -tlnp) 2>/dev/null | head -80
 echo
@@ -313,8 +334,8 @@ for f in /etc/nginx/sites-enabled/* /etc/nginx/conf.d/*.conf; do
   cat "$f"
 done
 echo
-echo "=== systemd (medusa/mercur/next/node/bun/caddy) ==="
-systemctl list-units --type=service --all --no-pager 2>/dev/null | grep -iE 'medusa|mercur|tradnest|next|node|bun|caddy|nginx|pm2|docker|postgres|redis' || true
+echo "=== systemd (medusa/mercur/tradnest/nginx) ==="
+systemctl list-units --type=service --all --no-pager 2>/dev/null | grep -iE 'medusa|mercur|tradnest|nextjs|nginx|pm2|docker|postgres|redis' || true
 echo
 echo "=== docker ==="
 docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Ports}}\t{{.Status}}' 2>/dev/null || echo 'docker not available'
@@ -336,9 +357,19 @@ echo "=== .env candidates ==="
 find /home /opt /var/www /root /srv -name '.env' -o -name '.env.production' 2>/dev/null | head -40
 echo
 echo "=== bun/node/yarn ==="
-command -v bun; command -v node; command -v yarn; command -v npm; command -v git; command -v psql || true
+command -v bun || true
+command -v node || true
+command -v yarn || true
+command -v npm || true
+command -v git || true
+command -v psql || true
+command -v nginx || true
+command -v dnf || true
+command -v apt-get || true
 node -v 2>/dev/null || true
 bun -v 2>/dev/null || true
+echo
+echo "=== inspect ok ==="
 REMOTE
 )
 
@@ -352,9 +383,13 @@ DEPLOY_DIR='$DEPLOY_DIR'
 log() { echo "[deploy] \$*"; }
 
 if ! command -v git >/dev/null; then
-  export DEBIAN_FRONTEND=noninteractive
-  apt-get update -y
-  apt-get install -y git curl ca-certificates
+  if command -v dnf >/dev/null; then
+    dnf install -y git curl ca-certificates
+  else
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update -y
+    apt-get install -y git curl ca-certificates
+  fi
 fi
 
 if ! command -v bun >/dev/null; then
@@ -401,7 +436,7 @@ DEPLOY_DIR='$DEPLOY_DIR'
 PUBLIC_IP='$PUBLIC_IP'
 log() { echo "[cutover] \$*"; }
 
-export PATH="/usr/local/bin:/root/.bun/bin:/home/ubuntu/.bun/bin:\$PATH"
+export PATH="/usr/local/bin:/root/.bun/bin:/home/ubuntu/.bun/bin:/home/ec2-user/.bun/bin:\$PATH"
 cd "\$DEPLOY_DIR"
 git remote set-url origin "\$REPO_URL" || true
 git fetch --prune origin "+refs/heads/\$BRANCH:refs/remotes/origin/\$BRANCH"
@@ -435,7 +470,7 @@ DEPLOY_DIR='$DEPLOY_DIR'
 PUBLIC_IP='$PUBLIC_IP'
 log() { echo "[nginx] \$*"; }
 
-export PATH="/usr/local/bin:/root/.bun/bin:/home/ubuntu/.bun/bin:\$PATH"
+export PATH="/usr/local/bin:/root/.bun/bin:/home/ubuntu/.bun/bin:/home/ec2-user/.bun/bin:\$PATH"
 cd "\$DEPLOY_DIR"
 git remote set-url origin "\$REPO_URL" || true
 git fetch --prune origin "+refs/heads/\$BRANCH:refs/remotes/origin/\$BRANCH"
@@ -470,7 +505,7 @@ DEPLOY_DIR='$DEPLOY_DIR'
 PUBLIC_IP='$PUBLIC_IP'
 log() { echo "[seed] \$*"; }
 
-export PATH="/usr/local/bin:/root/.bun/bin:/home/ubuntu/.bun/bin:\$PATH"
+export PATH="/usr/local/bin:/root/.bun/bin:/home/ubuntu/.bun/bin:/home/ec2-user/.bun/bin:\$PATH"
 cd "\$DEPLOY_DIR"
 git remote set-url origin "\$REPO_URL" || true
 git fetch --prune origin "+refs/heads/\$BRANCH:refs/remotes/origin/\$BRANCH"
@@ -505,7 +540,7 @@ DEPLOY_DIR='$DEPLOY_DIR'
 PUBLIC_IP='$PUBLIC_IP'
 log() { echo "[api] \$*"; }
 
-export PATH="/usr/local/bin:/root/.bun/bin:/home/ubuntu/.bun/bin:\$PATH"
+export PATH="/usr/local/bin:/root/.bun/bin:/home/ubuntu/.bun/bin:/home/ec2-user/.bun/bin:\$PATH"
 cd "\$DEPLOY_DIR"
 git remote set-url origin "\$REPO_URL" || true
 git fetch --prune origin "+refs/heads/\$BRANCH:refs/remotes/origin/\$BRANCH"
@@ -546,6 +581,10 @@ case "$ACTION" in
   open-ssh)
     open_ssh
     ;;
+  open-http)
+    echo "Instance $INSTANCE_ID ($PUBLIC_IP) region $REGION profile $PROFILE"
+    open_http
+    ;;
   inspect)
     echo "Instance $INSTANCE_ID ($PUBLIC_IP) region $REGION profile $PROFILE"
     run_remote "$INSPECT_REMOTE"
@@ -576,7 +615,7 @@ case "$ACTION" in
     run_remote "$SEED_REMOTE"
     ;;
   *)
-    echo "Usage: $0 inspect|deploy|cutover|nginx|api|seed|ensure-ssm|open-ssh" >&2
+    echo "Usage: $0 inspect|deploy|cutover|nginx|api|seed|ensure-ssm|open-ssh|open-http" >&2
     exit 1
     ;;
 esac

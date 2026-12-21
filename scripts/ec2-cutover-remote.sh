@@ -9,7 +9,7 @@ API_PORT="${TRADNEST_API_PORT:-9000}"
 STORE_PORT="${TRADNEST_STORE_PORT:-3000}"
 VENDOR_PORT="${TRADNEST_VENDOR_PORT:-7001}"
 ADMIN_PORT="${TRADNEST_MARKET_ADMIN_PORT:-7002}"
-export PATH="/usr/local/bin:/root/.bun/bin:/home/ubuntu/.bun/bin:${PATH}"
+export PATH="/usr/local/bin:/root/.bun/bin:/home/ubuntu/.bun/bin:/home/ec2-user/.bun/bin:${PATH}"
 
 log() { echo "[cutover $(date +'%H:%M:%S')] $*" >&2; }
 
@@ -405,6 +405,66 @@ ensure_storefront_publishable_key() {
   upsert "$DEPLOY_DIR/apps/storefront/.env" NEXT_PUBLIC_VENDOR_URL "${PUBLIC_ORIGIN}/seller/"
 }
 
+ensure_host_stack() {
+  log "Installing git, nginx, Postgres, Redis"
+  if command -v dnf >/dev/null 2>&1; then
+    dnf install -y git curl ca-certificates tar gzip python3 nginx
+    dnf install -y postgresql15 postgresql15-server postgresql15-contrib || \
+      dnf install -y postgresql15 postgresql15-server || \
+      dnf install -y postgresql postgresql-server
+    dnf install -y redis6 || dnf install -y redis
+    if [[ "$(getenforce 2>/dev/null || echo Disabled)" == "Enforcing" ]]; then
+      setsebool -P httpd_can_network_connect 1 || true
+    fi
+    if [[ ! -s /var/lib/pgsql/data/PG_VERSION && ! -s /var/lib/pgsql/15/data/PG_VERSION ]]; then
+      postgresql-setup --initdb 2>/dev/null || \
+        /usr/bin/postgresql-setup --initdb 2>/dev/null || true
+    fi
+    systemctl enable --now postgresql 2>/dev/null || \
+      systemctl enable --now postgresql-15 2>/dev/null || true
+    systemctl enable --now redis6 2>/dev/null || \
+      systemctl enable --now redis 2>/dev/null || true
+    systemctl enable nginx >/dev/null 2>&1 || true
+  elif command -v apt-get >/dev/null 2>&1; then
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update -y
+    apt-get install -y git curl ca-certificates nginx postgresql redis-server python3
+    systemctl enable --now postgresql >/dev/null 2>&1 || true
+    systemctl enable --now redis-server >/dev/null 2>&1 || true
+    systemctl enable nginx >/dev/null 2>&1 || true
+  else
+    echo "Need dnf or apt-get to bootstrap the host" >&2
+    exit 1
+  fi
+}
+
+ensure_local_database() {
+  local api_env="$DEPLOY_DIR/apps/api/.env"
+  mkdir -p "$(dirname "$api_env")"
+  touch "$api_env"
+  if grep -qE '^DATABASE_URL=.+' "$api_env"; then
+    return 0
+  fi
+  log "No DATABASE_URL — creating local Postgres database tradnest"
+  if ! command -v psql >/dev/null 2>&1; then
+    echo "psql is not installed; cannot bootstrap DATABASE_URL" >&2
+    return 1
+  fi
+  sudo -u postgres psql -v ON_ERROR_STOP=1 -c "SELECT 1 FROM pg_roles WHERE rolname='tradnest'" | grep -q 1 || \
+    sudo -u postgres psql -v ON_ERROR_STOP=1 -c "CREATE USER tradnest WITH PASSWORD 'tradnest' SUPERUSER CREATEDB;"
+  sudo -u postgres psql -v ON_ERROR_STOP=1 -c "SELECT 1 FROM pg_database WHERE datname='tradnest'" | grep -q 1 || \
+    sudo -u postgres createdb -O tradnest tradnest
+  local hba
+  for hba in /var/lib/pgsql/data/pg_hba.conf /var/lib/pgsql/15/data/pg_hba.conf; do
+    [[ -f "$hba" ]] || continue
+    if ! grep -qE '127\.0\.0\.1/32' "$hba"; then
+      echo "host all all 127.0.0.1/32 scram-sha-256" >>"$hba"
+      systemctl reload postgresql 2>/dev/null || systemctl reload postgresql-15 2>/dev/null || true
+    fi
+  done
+  upsert "$api_env" DATABASE_URL "postgres://tradnest:tradnest@127.0.0.1:5432/tradnest"
+}
+
 install_nginx_vhost() {
   log "Backing up nginx and installing Tradnest vhost (only enabled site on :80)"
   BACKUP="/etc/nginx/tradnest-backup-$(date +%Y%m%d%H%M%S)"
@@ -412,7 +472,9 @@ install_nginx_vhost() {
   cp -a /etc/nginx/sites-enabled "$BACKUP/" 2>/dev/null || true
   cp -a /etc/nginx/conf.d "$BACKUP/" 2>/dev/null || true
 
-  cat >/etc/nginx/sites-available/tradnest <<NGINX
+  local vhost
+  vhost="$(mktemp)"
+  cat >"$vhost" <<NGINX
 server {
   listen 80 default_server;
   listen [::]:80 default_server;
@@ -544,13 +606,20 @@ server {
 }
 NGINX
 
-  # Duplicate default_server comes from the previous b2b-starter site still
-  # enabled next to tradnest. Clear sites-enabled, then enable only Tradnest.
-  find /etc/nginx/sites-enabled -mindepth 1 -delete
-  ln -sfn /etc/nginx/sites-available/tradnest /etc/nginx/sites-enabled/tradnest
+  if [[ -d /etc/nginx/sites-available ]]; then
+    mkdir -p /etc/nginx/sites-available /etc/nginx/sites-enabled
+    cp "$vhost" /etc/nginx/sites-available/tradnest
+    find /etc/nginx/sites-enabled -mindepth 1 -delete
+    ln -sfn /etc/nginx/sites-available/tradnest /etc/nginx/sites-enabled/tradnest
+  else
+    mkdir -p /etc/nginx/conf.d
+    cp "$vhost" /etc/nginx/conf.d/tradnest.conf
+  fi
+  rm -f "$vhost"
 
   shopt -s nullglob
   for f in /etc/nginx/conf.d/*.conf; do
+    [[ "$(basename "$f")" == "tradnest.conf" ]] && continue
     if grep -Eq 'listen[[:space:]]+\[?::\]?:?80.*default_server|listen[[:space:]]+80.*default_server' "$f"; then
       log "Disabling $f (also default_server on :80)"
       mv "$f" "${f}.tradnest-disabled"
@@ -559,12 +628,18 @@ NGINX
   shopt -u nullglob
 
   if nginx -t; then
-    systemctl reload nginx
+    if systemctl is-active --quiet nginx; then
+      systemctl reload nginx
+    else
+      systemctl start nginx
+    fi
     log "nginx reloaded"
   else
     log "nginx -t failed — restoring $BACKUP"
-    find /etc/nginx/sites-enabled -mindepth 1 -delete
-    cp -a "$BACKUP/sites-enabled/." /etc/nginx/sites-enabled/ 2>/dev/null || true
+    if [[ -d /etc/nginx/sites-enabled ]]; then
+      find /etc/nginx/sites-enabled -mindepth 1 -delete
+      cp -a "$BACKUP/sites-enabled/." /etc/nginx/sites-enabled/ 2>/dev/null || true
+    fi
     for f in /etc/nginx/conf.d/*.tradnest-disabled; do
       [[ -f "$f" ]] || continue
       mv "$f" "${f%.tradnest-disabled}"
@@ -576,7 +651,7 @@ NGINX
 
 resolve_bun_bin() {
   local cand
-  for cand in /root/.bun/bin/bun /home/ubuntu/.bun/bin/bun /usr/local/bin/bun "$(command -v bun 2>/dev/null || true)"; do
+  for cand in /root/.bun/bin/bun /home/ubuntu/.bun/bin/bun /home/ec2-user/.bun/bin/bun /usr/local/bin/bun "$(command -v bun 2>/dev/null || true)"; do
     [[ -n "$cand" ]] || continue
     [[ -x "$cand" && ! -d "$cand" ]] || continue
     if [[ -L "$cand" && ! -e "$cand" ]]; then
@@ -602,15 +677,15 @@ write_api_unit() {
   cat >/etc/systemd/system/tradnest-api.service <<EOF
 [Unit]
 Description=Tradnest Medusa API
-After=network.target postgresql.service redis-server.service redis.service
-Wants=postgresql.service
+After=network.target postgresql.service postgresql-15.service redis-server.service redis.service redis6.service
+Wants=postgresql.service postgresql-15.service
 StartLimitIntervalSec=0
 
 [Service]
 Type=simple
 WorkingDirectory=$DEPLOY_DIR/apps/api
 EnvironmentFile=$api_env
-Environment=PATH=/usr/local/bin:/root/.bun/bin:/home/ubuntu/.bun/bin:/usr/bin:/bin
+Environment=PATH=/usr/local/bin:/root/.bun/bin:/home/ubuntu/.bun/bin:/home/ec2-user/.bun/bin:/usr/bin:/bin
 Environment=TRADNEST_DEPLOY_DIR=$DEPLOY_DIR
 ExecStartPre=/bin/bash $DEPLOY_DIR/scripts/patch-medusa-session-cookie.sh $DEPLOY_DIR
 ExecStartPre=/bin/bash $DEPLOY_DIR/scripts/patch-medusa-admin-jwt.sh $DEPLOY_DIR
@@ -691,7 +766,7 @@ WorkingDirectory=$DEPLOY_DIR/apps/storefront
 EnvironmentFile=-$DEPLOY_DIR/apps/storefront/.env
 Environment=NODE_ENV=production
 Environment=PORT=$STORE_PORT
-Environment=PATH=/usr/local/bin:/root/.bun/bin:/home/ubuntu/.bun/bin:/usr/bin:/bin
+Environment=PATH=/usr/local/bin:/root/.bun/bin:/home/ubuntu/.bun/bin:/home/ec2-user/.bun/bin:/usr/bin:/bin
 ExecStart=$bun_bin x next start -H 127.0.0.1 -p $STORE_PORT
 Restart=on-failure
 RestartSec=5
@@ -753,7 +828,7 @@ After=network.target tradnest-api.service
 Type=simple
 WorkingDirectory=$DEPLOY_DIR/apps/admin
 Environment=NODE_ENV=production
-Environment=PATH=/usr/local/bin:/root/.bun/bin:/home/ubuntu/.bun/bin:/usr/bin:/bin
+Environment=PATH=/usr/local/bin:/root/.bun/bin:/home/ubuntu/.bun/bin:/home/ec2-user/.bun/bin:/usr/bin:/bin
 ExecStart=$bun_bin x vite preview --host 127.0.0.1 --port $ADMIN_PORT --strictPort
 Restart=on-failure
 RestartSec=5
@@ -791,7 +866,7 @@ After=network.target tradnest-api.service
 Type=simple
 WorkingDirectory=$DEPLOY_DIR/apps/vendor
 Environment=NODE_ENV=production
-Environment=PATH=/usr/local/bin:/root/.bun/bin:/home/ubuntu/.bun/bin:/usr/bin:/bin
+Environment=PATH=/usr/local/bin:/root/.bun/bin:/home/ubuntu/.bun/bin:/home/ec2-user/.bun/bin:/usr/bin:/bin
 ExecStart=$bun_bin x vite preview --host 127.0.0.1 --port $VENDOR_PORT --strictPort
 Restart=on-failure
 RestartSec=5
@@ -875,6 +950,8 @@ ORIGIN_HOST="${PUBLIC_ORIGIN#http://}"
 ORIGIN_HOST="${ORIGIN_HOST#https://}"
 ORIGIN_HOST="${ORIGIN_HOST%/}"
 
+ensure_host_stack
+
 if [[ "${TRADNEST_STEP:-}" == "api" ]]; then
   log "API+nginx only (no storefront rebuild)"
   ensure_product_id_columns
@@ -951,6 +1028,7 @@ if [[ -n "$OLD_ENV" ]]; then
 else
   touch "$API_ENV"
 fi
+ensure_local_database
 
 upsert "$API_ENV" PORT "$API_PORT"
 upsert "$API_ENV" NODE_ENV production
