@@ -384,7 +384,8 @@ log() { echo "[deploy] \$*"; }
 
 if ! command -v git >/dev/null; then
   if command -v dnf >/dev/null; then
-    dnf install -y git curl ca-certificates
+    # AL2023 ships curl-minimal; installing curl conflicts with it.
+    dnf install -y git
   else
     export DEBIAN_FRONTEND=noninteractive
     apt-get update -y

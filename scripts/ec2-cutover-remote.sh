@@ -408,7 +408,8 @@ ensure_storefront_publishable_key() {
 ensure_host_stack() {
   log "Installing git, nginx, Postgres, Redis"
   if command -v dnf >/dev/null 2>&1; then
-    dnf install -y git curl ca-certificates tar gzip python3 nginx
+    # AL2023 ships curl-minimal; do not install curl.
+    dnf install -y git tar gzip python3 nginx
     dnf install -y postgresql15 postgresql15-server postgresql15-contrib || \
       dnf install -y postgresql15 postgresql15-server || \
       dnf install -y postgresql postgresql-server
