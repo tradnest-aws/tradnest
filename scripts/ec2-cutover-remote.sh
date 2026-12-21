@@ -372,7 +372,7 @@ publishable_key_works() {
 create_publishable_key() {
   local out key
   log "Creating a new publishable API key via Medusa (DB token is hashed; only create returns pk_)"
-  out="$(cd "$DEPLOY_DIR/apps/api" && bunx medusa exec ./src/scripts/ensure-publishable-key.ts 2>&1)" || {
+  out="$(cd "$DEPLOY_DIR/apps/api" && bun x medusa exec ./src/scripts/ensure-publishable-key.ts 2>&1)" || {
     echo "$out" >&2
     return 1
   }
@@ -426,6 +426,12 @@ ensure_host_stack() {
     systemctl enable --now redis6 2>/dev/null || \
       systemctl enable --now redis 2>/dev/null || true
     systemctl enable nginx >/dev/null 2>&1 || true
+    if ! command -v bun >/dev/null 2>&1; then
+      log "Installing bun"
+      curl -fsSL https://bun.sh/install | bash
+      export PATH="/root/.bun/bin:${PATH}"
+      ln -sfn /root/.bun/bin/bun /usr/local/bin/bun
+    fi
   elif command -v apt-get >/dev/null 2>&1; then
     export DEBIAN_FRONTEND=noninteractive
     apt-get update -y
@@ -1064,17 +1070,18 @@ upsert "$STORE_ENV" NEXT_PUBLIC_SITE_NAME Tradnest
 upsert "$STORE_ENV" NEXT_PUBLIC_SITE_DESCRIPTION "Tradnest B2B wholesale marketplace"
 upsert "$STORE_ENV" NEXT_PUBLIC_VENDOR_URL "${PUBLIC_ORIGIN}/seller/"
 upsert "$STORE_ENV" REVALIDATE_SECRET "$(grep -E '^STOREFRONT_REVALIDATE_SECRET=' "$API_ENV" | cut -d= -f2- || echo supersecret)"
-ensure_storefront_publishable_key
 
 export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=3072}"
+export BUN_INSTALL_CACHE_DIR="${BUN_INSTALL_CACHE_DIR:-/root/.bun/install/cache}"
+mkdir -p "$BUN_INSTALL_CACHE_DIR"
 
 log "bun install (monorepo)"
 cd "$DEPLOY_DIR"
 bun install
 
-log "Build workspace packages (cli before core, plus storefront deps)"
+log "Build workspace packages (cli before core)"
 cd "$DEPLOY_DIR"
-bunx turbo run build --filter=@mercurjs/core... --filter=@mercurjs/storefront... --filter=@mercurjs/client...
+bunx turbo run build --filter=@mercurjs/core... --filter=@mercurjs/client...
 build_vendor_spa
 build_marketplace_admin
 
@@ -1115,8 +1122,11 @@ if command -v pm2 >/dev/null; then
 fi
 
 start_tradnest_api
-sleep 5
+wait_for_api_health
 ensure_platform_admin
+ensure_storefront_publishable_key
+log "Build storefront after publishable key is in .env"
+( cd "$DEPLOY_DIR/apps/storefront" && bun run build )
 write_storefront_unit
 write_vendor_unit
 write_marketplace_admin_unit
