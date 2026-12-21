@@ -8,6 +8,7 @@
 #   AWS_PROFILE=tradnest ./scripts/deploy-ec2-aztrade-staging.sh inspect
 #   AWS_PROFILE=tradnest ./scripts/deploy-ec2-aztrade-staging.sh deploy
 #   AWS_PROFILE=tradnest ./scripts/deploy-ec2-aztrade-staging.sh cutover
+#   AWS_PROFILE=tradnest ./scripts/deploy-ec2-aztrade-staging.sh admin
 #
 # `deploy` clones/updates the tree at /opt/tradnest and does not rewrite nginx.
 # `cutover` builds API + storefront, reuses DATABASE_URL if one exists on the
@@ -108,8 +109,9 @@ resolve_public_ip() {
 
 if [[ "$ACTION" != "inspect" && "$ACTION" != "deploy" && "$ACTION" != "cutover" \
    && "$ACTION" != "nginx" && "$ACTION" != "api" && "$ACTION" != "seed" \
+   && "$ACTION" != "admin" \
    && "$ACTION" != "ensure-ssm" && "$ACTION" != "open-ssh" && "$ACTION" != "open-http" ]]; then
-  echo "Usage: $0 inspect|deploy|cutover|nginx|api|seed|ensure-ssm|open-ssh|open-http" >&2
+  echo "Usage: $0 inspect|deploy|cutover|nginx|api|seed|admin|ensure-ssm|open-ssh|open-http" >&2
   exit 1
 fi
 

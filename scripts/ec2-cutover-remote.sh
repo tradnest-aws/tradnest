@@ -88,14 +88,25 @@ ensure_http_session_cookies() {
   bash "$DEPLOY_DIR/scripts/patch-medusa-admin-jwt.sh" "$DEPLOY_DIR" || true
 }
 
-ensure_platform_admin() {
-  log "Ensure platform admin rafat@tradnest.il"
+ensure_one_platform_admin() {
+  local email="$1"
+  local first="$2"
+  local last="$3"
+  local pass="${TRADNEST_ADMIN_PASSWORD:-supersecret}"
+  log "Ensure platform superadmin $email"
   (
     cd "$DEPLOY_DIR/apps/api" && \
-    TRADNEST_ADMIN_EMAIL=rafat@tradnest.il \
-    TRADNEST_ADMIN_PASSWORD=supersecret \
+    TRADNEST_ADMIN_EMAIL="$email" \
+    TRADNEST_ADMIN_PASSWORD="$pass" \
+    TRADNEST_ADMIN_FIRST_NAME="$first" \
+    TRADNEST_ADMIN_LAST_NAME="$last" \
     NODE_ENV=development bun --bun x medusa exec ./src/scripts/ensure-admin-user.ts
   )
+}
+
+ensure_platform_admin() {
+  ensure_one_platform_admin superadmin@tradnest.il Super Admin
+  ensure_one_platform_admin rafat@tradnest.il Rafat Tradnest
 }
 
 ensure_product_id_columns() {
@@ -998,11 +1009,14 @@ health_check() {
   verify_admin_app
   verify_admin_products
   log "Cutover complete"
-  echo "API:        $PUBLIC_ORIGIN/health"
-  echo "Storefront: $PUBLIC_ORIGIN/"
-  echo "Admin:      $PUBLIC_ORIGIN/app"
-  echo "Stores:     $PUBLIC_ORIGIN/dashboard/"
-  echo "Vendor:     $PUBLIC_ORIGIN/seller/"
+  echo "API:            $PUBLIC_ORIGIN/health"
+  echo "Storefront:     $PUBLIC_ORIGIN/"
+  echo "Admin:          $PUBLIC_ORIGIN/app"
+  echo "Stores:         $PUBLIC_ORIGIN/dashboard/"
+  echo "Vendor:         $PUBLIC_ORIGIN/seller/"
+  echo "Superadmin:     superadmin@tradnest.il"
+  echo "Password:       ${TRADNEST_ADMIN_PASSWORD:-supersecret}"
+  echo "Also:           rafat@tradnest.il / ${TRADNEST_ADMIN_PASSWORD:-supersecret}"
   echo "HEAD: $(git -C "$DEPLOY_DIR" rev-parse --short HEAD)"
 }
 
@@ -1055,6 +1069,22 @@ if [[ "${TRADNEST_STEP:-}" == "nginx" ]]; then
   verify_marketplace_admin
   verify_store_products
   health_check
+  exit 0
+fi
+
+if [[ "${TRADNEST_STEP:-}" == "admin" ]]; then
+  log "Create/reset platform superadmin users (no rebuild)"
+  wait_for_api_health
+  ensure_platform_admin
+  echo "API:            $PUBLIC_ORIGIN/health"
+  echo "Storefront:     $PUBLIC_ORIGIN/"
+  echo "Admin:          $PUBLIC_ORIGIN/app"
+  echo "Stores:         $PUBLIC_ORIGIN/dashboard/"
+  echo "Vendor:         $PUBLIC_ORIGIN/seller/"
+  echo "Superadmin:     superadmin@tradnest.il"
+  echo "Password:       ${TRADNEST_ADMIN_PASSWORD:-supersecret}"
+  echo "Also:           rafat@tradnest.il / ${TRADNEST_ADMIN_PASSWORD:-supersecret}"
+  echo "HEAD: $(git -C "$DEPLOY_DIR" rev-parse --short HEAD)"
   exit 0
 fi
 

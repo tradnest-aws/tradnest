@@ -568,6 +568,40 @@ exit \$code
 REMOTE
 )
 
+ADMIN_REMOTE=$(cat <<REMOTE
+set -eu
+REPO_URL='$REPO_URL'
+BRANCH='$BRANCH'
+DEPLOY_DIR='$DEPLOY_DIR'
+PUBLIC_IP='$PUBLIC_IP'
+log() { echo "[admin] \$*"; }
+
+export PATH="/usr/local/bin:/root/.bun/bin:/home/ubuntu/.bun/bin:/home/ec2-user/.bun/bin:\$PATH"
+cd "\$DEPLOY_DIR"
+git remote set-url origin "\$REPO_URL" || true
+git fetch --prune origin "+refs/heads/\$BRANCH:refs/remotes/origin/\$BRANCH"
+git checkout -B "\$BRANCH" "origin/\$BRANCH"
+git reset --hard "origin/\$BRANCH"
+log "Now at \$(git rev-parse --short HEAD)"
+chmod +x scripts/ec2-cutover-remote.sh scripts/patch-medusa-session-cookie.sh scripts/patch-medusa-admin-jwt.sh scripts/ensure-product-id-columns.sh
+export TRADNEST_DEPLOY_DIR="\$DEPLOY_DIR"
+export TRADNEST_PUBLIC_ORIGIN="http://\$PUBLIC_IP"
+export TRADNEST_STEP=admin
+set +e
+bash scripts/ec2-cutover-remote.sh > /var/log/tradnest-cutover.log 2>&1
+code=\$?
+set -e
+echo "EXIT=\$code"
+echo "----- tail /var/log/tradnest-cutover.log -----"
+tail -n 80 /var/log/tradnest-cutover.log
+if [ "\$code" -ne 0 ]; then
+  echo "----- dmesg -----"
+  dmesg -T 2>/dev/null | tail -n 15 || true
+fi
+exit \$code
+REMOTE
+)
+
 case "$ACTION" in
   ensure-ssm)
     echo "Instance $INSTANCE_ID ($PUBLIC_IP) region $REGION profile $PROFILE"
@@ -615,8 +649,12 @@ case "$ACTION" in
     echo "Instance $INSTANCE_ID ($PUBLIC_IP) seed Israel/Hebrew demo catalog"
     run_remote "$SEED_REMOTE"
     ;;
+  admin)
+    echo "Instance $INSTANCE_ID ($PUBLIC_IP) ensure platform superadmin (no rebuild)"
+    run_remote "$ADMIN_REMOTE"
+    ;;
   *)
-    echo "Usage: $0 inspect|deploy|cutover|nginx|api|seed|ensure-ssm|open-ssh|open-http" >&2
+    echo "Usage: $0 inspect|deploy|cutover|nginx|api|seed|admin|ensure-ssm|open-ssh|open-http" >&2
     exit 1
     ;;
 esac

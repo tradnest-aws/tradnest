@@ -59,9 +59,11 @@ export default async function ensureAdminUser({
   container,
 }: ExecArgs): Promise<void> {
   const email = (
-    process.env.TRADNEST_ADMIN_EMAIL || "rafat@tradnest.il"
+    process.env.TRADNEST_ADMIN_EMAIL || "superadmin@tradnest.il"
   ).toLowerCase()
   const password = process.env.TRADNEST_ADMIN_PASSWORD || "supersecret"
+  const firstName = process.env.TRADNEST_ADMIN_FIRST_NAME || "Super"
+  const lastName = process.env.TRADNEST_ADMIN_LAST_NAME || "Admin"
 
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
   const userModule = container.resolve(Modules.USER) as UserModule
@@ -73,8 +75,8 @@ export default async function ensureAdminUser({
   if (!user) {
     const created = await userModule.createUsers({
       email,
-      first_name: "Rafat",
-      last_name: "Tradnest",
+      first_name: firstName,
+      last_name: lastName,
     })
     user = Array.isArray(created) ? created[0] : created
     logger.info(`Created Medusa admin user ${email}`)
@@ -128,5 +130,5 @@ export default async function ensureAdminUser({
   }
 
   console.log(`TRADNEST_ADMIN_EMAIL=${email}`)
-  console.log("TRADNEST_ADMIN_PASSWORD=supersecret (override with TRADNEST_ADMIN_PASSWORD)")
+  console.log(`TRADNEST_ADMIN_PASSWORD=${password}`)
 }
