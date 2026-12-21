@@ -105,7 +105,7 @@ ensure_one_platform_admin() {
 }
 
 ensure_platform_admin() {
-  ensure_one_platform_admin superadmin@tradnest.il Super Admin
+  ensure_one_platform_admin superadmin@aztrade.il Super Admin
   ensure_one_platform_admin rafat@tradnest.il Rafat Tradnest
 }
 
@@ -1014,7 +1014,7 @@ health_check() {
   echo "Admin:          $PUBLIC_ORIGIN/app"
   echo "Stores:         $PUBLIC_ORIGIN/dashboard/"
   echo "Vendor:         $PUBLIC_ORIGIN/seller/"
-  echo "Superadmin:     superadmin@tradnest.il"
+  echo "Superadmin:     superadmin@aztrade.il"
   echo "Password:       ${TRADNEST_ADMIN_PASSWORD:-supersecret}"
   echo "Also:           rafat@tradnest.il / ${TRADNEST_ADMIN_PASSWORD:-supersecret}"
   echo "HEAD: $(git -C "$DEPLOY_DIR" rev-parse --short HEAD)"
@@ -1081,7 +1081,7 @@ if [[ "${TRADNEST_STEP:-}" == "admin" ]]; then
   echo "Admin:          $PUBLIC_ORIGIN/app"
   echo "Stores:         $PUBLIC_ORIGIN/dashboard/"
   echo "Vendor:         $PUBLIC_ORIGIN/seller/"
-  echo "Superadmin:     superadmin@tradnest.il"
+  echo "Superadmin:     superadmin@aztrade.il"
   echo "Password:       ${TRADNEST_ADMIN_PASSWORD:-supersecret}"
   echo "Also:           rafat@tradnest.il / ${TRADNEST_ADMIN_PASSWORD:-supersecret}"
   echo "HEAD: $(git -C "$DEPLOY_DIR" rev-parse --short HEAD)"

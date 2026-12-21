@@ -59,7 +59,7 @@ export default async function ensureAdminUser({
   container,
 }: ExecArgs): Promise<void> {
   const email = (
-    process.env.TRADNEST_ADMIN_EMAIL || "superadmin@tradnest.il"
+    process.env.TRADNEST_ADMIN_EMAIL || "superadmin@aztrade.il"
   ).toLowerCase()
   const password = process.env.TRADNEST_ADMIN_PASSWORD || "supersecret"
   const firstName = process.env.TRADNEST_ADMIN_FIRST_NAME || "Super"
