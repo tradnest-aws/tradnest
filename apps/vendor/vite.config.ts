@@ -17,6 +17,10 @@ export default defineConfig(({ mode }) => {
       host: "127.0.0.1",
       allowedHosts: true,
     },
+    preview: {
+      host: "127.0.0.1",
+      allowedHosts: true,
+    },
     resolve: {
       alias: {
         // `@mercurjs/vendor/extension-targets` is a build-time marker module the
@@ -45,6 +49,10 @@ export default defineConfig(({ mode }) => {
         name: 'tradnest-vendor-base',
         config: () => ({
           base: env.VITE_VENDOR_BASE || '/seller/',
+          preview: {
+            host: "127.0.0.1",
+            allowedHosts: true,
+          },
         }),
       },
     ],

@@ -17,6 +17,10 @@ export default defineConfig(({ mode }) => {
       host: "127.0.0.1",
       allowedHosts: true,
     },
+    preview: {
+      host: "127.0.0.1",
+      allowedHosts: true,
+    },
     resolve: {
       alias: {
         '@mercurjs/admin/extension-targets': path.join(
@@ -40,6 +44,10 @@ export default defineConfig(({ mode }) => {
         name: 'tradnest-admin-base',
         config: () => ({
           base,
+          preview: {
+            host: "127.0.0.1",
+            allowedHosts: true,
+          },
         }),
       },
     ],
