@@ -10,6 +10,18 @@ test('prefers a non-loopback NEXT_PUBLIC_BASE_URL', () => {
   ).toBe('http://13.60.11.98')
 })
 
+test('does not emit aztrade.co.il links when a staging origin is configured', () => {
+  expect(
+    resolvePublicOrigin({
+      configuredBaseUrl: 'https://aztrade.co.il',
+      forwardedHost: 'aztrade.co.il',
+      forwardedProto: 'https',
+      host: 'aztrade.co.il',
+      fallbackOrigin: 'http://13.51.107.76',
+    })
+  ).toBe('http://13.51.107.76')
+})
+
 test('uses x-forwarded-host when base URL is localhost', () => {
   expect(
     resolvePublicOrigin({

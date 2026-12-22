@@ -546,6 +546,14 @@ install_nginx_vhost() {
   local vhost
   vhost="$(mktemp)"
   cat >"$vhost" <<NGINX
+# Staging is the EC2 origin. Production marketplace host must not stay in the URL bar.
+server {
+  listen 80;
+  listen [::]:80;
+  server_name aztrade.co.il www.aztrade.co.il;
+  return 301 $PUBLIC_ORIGIN\$request_uri;
+}
+
 server {
   listen 80 default_server;
   listen [::]:80 default_server;
