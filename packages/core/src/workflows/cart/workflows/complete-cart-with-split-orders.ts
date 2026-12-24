@@ -152,7 +152,10 @@ export const completeCartWithSplitOrdersWorkflow = createWorkflow(
                 )
                 const sellerShippingOptionsMap = new Map()
                 shippingOptionsData.forEach((so) => {
-                    const sellerId = so.seller.id
+                    const sellerId = so.seller?.id
+                    if (!sellerId) {
+                        return
+                    }
                     const previous = sellerShippingOptionsMap.get(sellerId) ?? []
                     sellerShippingOptionsMap.set(sellerId, [...previous, so])
                 })

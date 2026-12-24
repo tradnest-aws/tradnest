@@ -18,7 +18,7 @@ type ValidateSellerCartShippingStepInput = {
         })[]
     }
     shippingOptions: (ShippingOptionDTO & {
-        seller: SellerDTO
+        seller?: SellerDTO | null
     })[]
 }
 
@@ -27,7 +27,9 @@ export const validateSellerCartShippingStep = createStep(
     (input: ValidateSellerCartShippingStepInput) => {
         const { cart, shippingOptions } = input
         const sellersWithShippingOptions = new Set<string>(
-            shippingOptions.map((so) => so.seller.id)
+            shippingOptions
+                .map((so) => so.seller?.id)
+                .filter((id): id is string => !!id)
         )
 
         const itemsWithMissingShippingOptions = (cart.items ?? []).filter(
