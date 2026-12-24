@@ -64,7 +64,10 @@ async function CheckoutPageContent({
         ) : null}
         <div className="grid gap-8 lg:grid-cols-11">
           <div className="flex flex-col gap-4 lg:col-span-6" data-testid="checkout-steps-container">
-            <SkipCheckoutDelivery cartId={cart.id} />
+            <SkipCheckoutDelivery
+              cartId={cart.id}
+              hasShipping={Boolean(cart.shipping_methods?.length)}
+            />
             <CartAddressSection
               cart={cart}
               customer={customer}

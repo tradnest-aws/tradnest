@@ -692,7 +692,13 @@ export async function setShippingMethod({
   const res = await sdk.store.carts.$id.shippingMethods
     .mutate({ $id: cartId, option_id: shippingMethodId, fetchOptions: { headers } })
     .then(data => ({ ok: true, error: null, data }))
-    .catch(error => ({ ok: false, error, data: null }));
+    .catch(error => ({
+      ok: false,
+      error: {
+        message: error instanceof Error ? error.message : String(error)
+      },
+      data: null
+    }));
 
   const cartCacheTag = await getCacheTag('carts');
   revalidateTag(cartCacheTag);

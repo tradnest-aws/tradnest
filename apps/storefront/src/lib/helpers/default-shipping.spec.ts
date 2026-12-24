@@ -30,3 +30,9 @@ test('skips a seller that already has a method on the cart', () => {
 test('falls back to the first option when seller ids are missing', () => {
   expect(shippingOptionIdsToApply([{ id: 'so_plain' }], [])).toEqual(['so_plain']);
 });
+
+test('does not add another option when a method is already on the cart', () => {
+  expect(
+    shippingOptionIdsToApply([{ id: 'so_plain' }, { id: 'so_other' }], ['so_applied'])
+  ).toEqual([]);
+});

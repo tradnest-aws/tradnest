@@ -5,7 +5,13 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 import { ensureCartDefaultShipping } from '@/lib/data/ensure-default-shipping';
 
-export function SkipCheckoutDelivery({ cartId }: { cartId: string }) {
+export function SkipCheckoutDelivery({
+  cartId,
+  hasShipping
+}: {
+  cartId: string;
+  hasShipping: boolean;
+}) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -18,14 +24,16 @@ export function SkipCheckoutDelivery({ cartId }: { cartId: string }) {
   }, [pathname, router, searchParams]);
 
   useEffect(() => {
-    if (!cartId || applied.current) {
+    if (!cartId || hasShipping || applied.current) {
       return;
     }
     applied.current = true;
-    void ensureCartDefaultShipping(cartId).then(() => {
-      router.refresh();
+    void ensureCartDefaultShipping(cartId).then(result => {
+      if (result?.applied) {
+        router.refresh();
+      }
     });
-  }, [cartId, router]);
+  }, [cartId, hasShipping, router]);
 
   return null;
 }

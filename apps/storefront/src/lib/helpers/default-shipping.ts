@@ -32,8 +32,12 @@ export function shippingOptionIdsToApply(
     return ids
   }
 
+  if (applied.size > 0) {
+    return []
+  }
+
   const first = options[0]
-  if (first && applied.size === 0) {
+  if (first) {
     return [first.id]
   }
 
