@@ -4,7 +4,7 @@ import {
   createInventoryLevelsWorkflow,
   linkSalesChannelsToStockLocationWorkflow,
   updateInventoryLevelsWorkflow,
-} from "@medusajs/core-flows"
+} from "@medusajs/medusa/core-flows"
 
 const DEFAULT_STOCK = 100
 
