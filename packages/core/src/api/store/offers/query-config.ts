@@ -7,6 +7,8 @@ export const defaultStoreOfferFields = [
   "sku",
   "ean",
   "upc",
+  "manage_inventory",
+  "allow_backorder",
   "metadata",
   "created_at",
   "updated_at",

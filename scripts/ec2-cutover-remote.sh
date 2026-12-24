@@ -246,6 +246,11 @@ ensure_storefront_revalidate() {
   upsert "$store_env" REVALIDATE_SECRET "$secret"
 }
 
+ensure_default_offer_stock() {
+  log "Set offer inventory to 100 where stock was never configured"
+  medusa_cli exec ./src/scripts/ensure-default-offer-stock.ts
+}
+
 ensure_product_id_columns() {
   log "Ensure product_id columns (fixes /app product 400: product_option, product_attribute, offer)"
   chmod +x "$DEPLOY_DIR/scripts/ensure-product-id-columns.sh"
@@ -1204,6 +1209,7 @@ if [[ "${TRADNEST_STEP:-}" == "nginx" ]]; then
   ensure_platform_admin
   ensure_israel_region
   ensure_published_products_on_default_channel
+  ensure_default_offer_stock
   ensure_storefront_publishable_key
   build_vendor_spa
   write_vendor_unit
@@ -1230,6 +1236,7 @@ if [[ "${TRADNEST_STEP:-}" == "admin" ]]; then
   ensure_storefront_revalidate
   start_tradnest_api
   wait_for_api_health
+  ensure_default_offer_stock
   bust_storefront_catalog_cache
   echo "API:            $PUBLIC_ORIGIN/health"
   echo "Storefront:     $PUBLIC_ORIGIN/"
@@ -1366,6 +1373,7 @@ ensure_platform_admin
 ensure_israel_region
 ensure_published_products_on_default_channel
 ensure_storefront_revalidate
+ensure_default_offer_stock
 ensure_storefront_publishable_key
 log "Build storefront after publishable key is in .env"
 ( cd "$DEPLOY_DIR/apps/storefront" && bun run build )
