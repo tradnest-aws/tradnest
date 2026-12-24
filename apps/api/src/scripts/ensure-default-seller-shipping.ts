@@ -1,5 +1,6 @@
 import { ExecArgs } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
+import { MercurModules } from "@mercurjs/types"
 import {
   createSellerShippingOptionsWorkflow,
   createSellerStockLocationsWorkflow,
@@ -41,7 +42,17 @@ type OptionLink = {
 }
 
 type OfferRow = {
+  id?: string
   shipping_profile_id?: string | null
+}
+
+type OfferWriter = {
+  updateOffers: (
+    updates: Array<{
+      selector: { id: string }
+      data: { shipping_profile_id: string }
+    }>
+  ) => Promise<unknown>
 }
 
 function asId(value: string | undefined | null): string {
@@ -267,7 +278,7 @@ export default async function ensureDefaultSellerShipping({
     }
     const { data: sellerOffers } = await query.graph({
       entity: "offer",
-      fields: ["shipping_profile_id"],
+      fields: ["id", "shipping_profile_id"],
       filters: { seller_id: sellerId },
       pagination: { take: 500 },
     })
@@ -275,10 +286,6 @@ export default async function ensureDefaultSellerShipping({
       if (offer.shipping_profile_id) {
         profileIds.add(offer.shipping_profile_id)
       }
-    }
-
-    if (!serviceZoneId || !profileIds.size) {
-      continue
     }
 
     const prices: Array<
@@ -292,33 +299,52 @@ export default async function ensureDefaultSellerShipping({
     const missingProfiles = [...profileIds].filter(
       (profileId) => !existingProfiles.has(profileId)
     )
-    if (!missingProfiles.length) {
-      continue
+    if (serviceZoneId && missingProfiles.length) {
+      await createSellerShippingOptionsWorkflow(container).run({
+        input: {
+          seller_id: sellerId,
+          shipping_options: missingProfiles.map((profileId) => ({
+            name: OPTION_NAME,
+            price_type: "flat" as const,
+            provider_id: "manual_manual",
+            service_zone_id: serviceZoneId,
+            shipping_profile_id: profileId,
+            type: {
+              label: OPTION_NAME,
+              description: "משלוח ברירת מחדל",
+              code: "standard",
+            },
+            prices,
+            rules: [
+              { attribute: "enabled_in_store", value: "true", operator: "eq" },
+              { attribute: "is_return", value: "false", operator: "eq" },
+            ],
+          })),
+        },
+      })
+      createdOptions += missingProfiles.length
+      for (const profileId of missingProfiles) {
+        existingProfiles.add(profileId)
+      }
     }
 
-    await createSellerShippingOptionsWorkflow(container).run({
-      input: {
-        seller_id: sellerId,
-        shipping_options: missingProfiles.map((profileId) => ({
-          name: OPTION_NAME,
-          price_type: "flat" as const,
-          provider_id: "manual_manual",
-          service_zone_id: serviceZoneId,
-          shipping_profile_id: profileId,
-          type: {
-            label: OPTION_NAME,
-            description: "משלוח ברירת מחדל",
-            code: "standard",
-          },
-          prices,
-          rules: [
-            { attribute: "enabled_in_store", value: "true", operator: "eq" },
-            { attribute: "is_return", value: "false", operator: "eq" },
-          ],
-        })),
-      },
-    })
-    createdOptions += missingProfiles.length
+    const optionProfile =
+      [...existingProfiles][0] || shippingProfileId || defaultProfileIds[0] || ""
+    const offersToAlign = (sellerOffers as OfferRow[]).filter(
+      (offer) =>
+        !!offer.id &&
+        !!optionProfile &&
+        offer.shipping_profile_id !== optionProfile
+    )
+    if (offersToAlign.length) {
+      const offerService = container.resolve<OfferWriter>(MercurModules.OFFER)
+      await offerService.updateOffers(
+        offersToAlign.map((offer) => ({
+          selector: { id: offer.id as string },
+          data: { shipping_profile_id: optionProfile },
+        }))
+      )
+    }
     } catch (error) {
       console.warn(
         `ensure-default-seller-shipping: skipped seller ${sellerId}:`,
