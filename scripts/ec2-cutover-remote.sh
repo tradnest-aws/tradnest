@@ -222,6 +222,12 @@ PY
   rm -f "$body"
 }
 
+bust_storefront_catalog_cache() {
+  log "Drop Next.js data cache so new offers appear without a webhook"
+  rm -rf "$DEPLOY_DIR/apps/storefront/.next/cache"
+  systemctl restart tradnest-storefront 2>/dev/null || true
+}
+
 ensure_product_id_columns() {
   log "Ensure product_id columns (fixes /app product 400: product_option, product_attribute, offer)"
   chmod +x "$DEPLOY_DIR/scripts/ensure-product-id-columns.sh"
@@ -970,6 +976,7 @@ WantedBy=multi-user.target
 EOF
   systemctl daemon-reload
   systemctl enable tradnest-storefront >/dev/null
+  rm -rf "$DEPLOY_DIR/apps/storefront/.next/cache"
   systemctl restart tradnest-storefront
 }
 
@@ -1201,7 +1208,7 @@ if [[ "${TRADNEST_STEP:-}" == "admin" ]]; then
   ensure_platform_admin
   ensure_israel_region
   ensure_published_products_on_default_channel
-  systemctl restart tradnest-storefront 2>/dev/null || true
+  bust_storefront_catalog_cache
   echo "API:            $PUBLIC_ORIGIN/health"
   echo "Storefront:     $PUBLIC_ORIGIN/"
   echo "Admin:          $PUBLIC_ORIGIN/app"

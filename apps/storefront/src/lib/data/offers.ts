@@ -60,7 +60,7 @@ export const listOffersResult = async ({
       fields: fieldsExtra ? `${OFFER_FIELDS},${fieldsExtra}` : OFFER_FIELDS,
       fetchOptions: {
         headers: { ...(await getAuthHeaders()) },
-        cache: 'force-cache',
+        cache: 'no-store',
         next,
       },
     } as never) as unknown as Promise<{ offers: OfferDTO[]; count: number }>));
