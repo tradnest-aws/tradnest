@@ -228,6 +228,24 @@ bust_storefront_catalog_cache() {
   systemctl restart tradnest-storefront 2>/dev/null || true
 }
 
+ensure_storefront_revalidate() {
+  local api_env="$DEPLOY_DIR/apps/api/.env"
+  local store_env="$DEPLOY_DIR/apps/storefront/.env"
+  local secret
+  touch "$api_env" "$store_env"
+  secret="$(grep -E '^STOREFRONT_REVALIDATE_SECRET=' "$api_env" | cut -d= -f2- || true)"
+  if [[ -z "$secret" ]]; then
+    secret="$(grep -E '^REVALIDATE_SECRET=' "$store_env" | cut -d= -f2- || true)"
+  fi
+  if [[ -z "$secret" ]]; then
+    secret="supersecret"
+  fi
+  log "Point offer/product events at storefront /api/revalidate"
+  upsert "$api_env" STOREFRONT_REVALIDATE_URL "http://127.0.0.1:${STORE_PORT}/api/revalidate"
+  upsert "$api_env" STOREFRONT_REVALIDATE_SECRET "$secret"
+  upsert "$store_env" REVALIDATE_SECRET "$secret"
+}
+
 ensure_product_id_columns() {
   log "Ensure product_id columns (fixes /app product 400: product_option, product_attribute, offer)"
   chmod +x "$DEPLOY_DIR/scripts/ensure-product-id-columns.sh"
@@ -1179,6 +1197,7 @@ if [[ "${TRADNEST_STEP:-}" == "nginx" ]]; then
   build_mercur_core
   build_admin_dashboard
   ensure_http_session_cookies
+  ensure_storefront_revalidate
   write_api_unit
   start_tradnest_api
   wait_for_api_health
@@ -1208,6 +1227,9 @@ if [[ "${TRADNEST_STEP:-}" == "admin" ]]; then
   ensure_platform_admin
   ensure_israel_region
   ensure_published_products_on_default_channel
+  ensure_storefront_revalidate
+  start_tradnest_api
+  wait_for_api_health
   bust_storefront_catalog_cache
   echo "API:            $PUBLIC_ORIGIN/health"
   echo "Storefront:     $PUBLIC_ORIGIN/"
@@ -1262,7 +1284,6 @@ upsert "$API_ENV" VENDOR_CORS "$PUBLIC_ORIGIN"
 upsert "$API_ENV" AUTH_CORS "$PUBLIC_ORIGIN,http://127.0.0.1:9000,http://127.0.0.1:7001,http://127.0.0.1:7002"
 upsert "$API_ENV" FILE_BACKEND_URL "${PUBLIC_ORIGIN}/static"
 upsert "$API_ENV" MERCUR_VENDOR_URL "${PUBLIC_ORIGIN}/seller/"
-upsert "$API_ENV" STOREFRONT_REVALIDATE_URL "$PUBLIC_ORIGIN"
 grep -q '^JWT_SECRET=' "$API_ENV" || upsert "$API_ENV" JWT_SECRET supersecret
 grep -q '^COOKIE_SECRET=' "$API_ENV" || upsert "$API_ENV" COOKIE_SECRET supersecret
 grep -q '^REDIS_URL=' "$API_ENV" || upsert "$API_ENV" REDIS_URL redis://127.0.0.1:6379
@@ -1287,6 +1308,7 @@ upsert "$STORE_ENV" NEXT_PUBLIC_SITE_NAME Tradnest
 upsert "$STORE_ENV" NEXT_PUBLIC_SITE_DESCRIPTION "Tradnest B2B wholesale marketplace"
 upsert "$STORE_ENV" NEXT_PUBLIC_VENDOR_URL "${PUBLIC_ORIGIN}/seller/"
 upsert "$STORE_ENV" REVALIDATE_SECRET "$(grep -E '^STOREFRONT_REVALIDATE_SECRET=' "$API_ENV" | cut -d= -f2- || echo supersecret)"
+ensure_storefront_revalidate
 
 export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=3072}"
 export BUN_INSTALL_CACHE_DIR="${BUN_INSTALL_CACHE_DIR:-/root/.bun/install/cache}"
@@ -1343,6 +1365,7 @@ wait_for_api_health
 ensure_platform_admin
 ensure_israel_region
 ensure_published_products_on_default_channel
+ensure_storefront_revalidate
 ensure_storefront_publishable_key
 log "Build storefront after publishable key is in .env"
 ( cd "$DEPLOY_DIR/apps/storefront" && bun run build )

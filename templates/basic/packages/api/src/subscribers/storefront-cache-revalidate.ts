@@ -4,6 +4,7 @@ import {
   OfferWorkflowEvents,
   ProductWorkflowEvents,
 } from "@mercurjs/core/workflows"
+import { resolveStorefrontRevalidateUrl } from "./storefront-revalidate-url"
 
 type EventPayload = {
   id?: string
@@ -63,12 +64,14 @@ export default async function storefrontCacheRevalidateHandler({
   event,
   container,
 }: SubscriberArgs<EventPayload | EventPayload[]>) {
-  const url = process.env.STOREFRONT_REVALIDATE_URL
+  const configured = process.env.STOREFRONT_REVALIDATE_URL
   const secret = process.env.STOREFRONT_REVALIDATE_SECRET
 
-  if (!url || !secret) {
+  if (!configured || !secret) {
     return
   }
+
+  const url = resolveStorefrontRevalidateUrl(configured)
 
   const payloads = Array.isArray(event.data) ? event.data : [event.data]
 
@@ -83,7 +86,7 @@ export default async function storefrontCacheRevalidateHandler({
   }
 
   try {
-    await fetch(url, {
+    const response = await fetch(url, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -91,6 +94,12 @@ export default async function storefrontCacheRevalidateHandler({
       },
       body: JSON.stringify({ tags: [...tagSet] }),
     })
+    if (!response.ok) {
+      const body = await response.text().catch(() => "")
+      console.error(
+        `[storefront-cache-revalidate] ${response.status} ${url} ${body.slice(0, 200)}`
+      )
+    }
   } catch (error) {
     console.error("[storefront-cache-revalidate] revalidation failed:", error)
   }
