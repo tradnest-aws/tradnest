@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 
 import { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { redirect } from 'next/navigation';
 
 import PaymentWrapper from '@/components/organisms/PaymentContainer/PaymentWrapper';
 import { CartAddressSection } from '@/components/sections/CartAddressSection/CartAddressSection';
@@ -15,6 +15,7 @@ import { getStorefrontLanguage } from '@/lib/i18n/language-cookie';
 import { listCartPaymentMethods } from '@/lib/data/payment';
 import { headers } from 'next/headers';
 import { DEFAULT_STOREFRONT_LOCALE, getCopy } from '@/lib/i18n/copy';
+import { HttpTypes } from '@medusajs/types';
 
 export const metadata: Metadata = {
   title: 'תשלום',
@@ -23,6 +24,11 @@ export const metadata: Metadata = {
 };
 
 export default async function CheckoutPage() {
+  const cart = await retrieveCart();
+  if (!cart) {
+    redirect('/cart');
+  }
+
   const t = getCopy(
     (await headers()).get('x-locale') || DEFAULT_STOREFRONT_LOCALE
   );
@@ -30,21 +36,19 @@ export default async function CheckoutPage() {
     <Suspense
       fallback={<div className="container flex items-center justify-center" data-testid="checkout-page-loading">{t.loading}</div>}
     >
-      <CheckoutPageContent />
+      <CheckoutPageContent cart={cart} />
     </Suspense>
   );
 }
 
-async function CheckoutPageContent({}) {
-  const cart = await retrieveCart();
-
-  if (!cart) {
-    return notFound();
-  }
-
+async function CheckoutPageContent({
+  cart
+}: {
+  cart: HttpTypes.StoreCart;
+}) {
   const paymentMethods = await listCartPaymentMethods(cart.region?.id ?? '');
   const [customer, parkedOrders, language] = await Promise.all([
-    retrieveCustomer(),
+    retrieveCustomer().catch(() => null),
     listParkedOrders().catch(() => []),
     getStorefrontLanguage(),
   ]);
