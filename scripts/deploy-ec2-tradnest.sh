@@ -282,7 +282,11 @@ with open(out, "w") as f:
         "InstanceIds": [instance_id],
         "DocumentName": "AWS-RunShellScript",
         "Comment": f"tradnest {action}",
-        "Parameters": {"commands": [script]},
+        "TimeoutSeconds": 7200,
+        "Parameters": {
+            "commands": [script],
+            "executionTimeout": ["7200"],
+        },
     }, f)
 PY
   local cmd_id
@@ -292,9 +296,11 @@ PY
     --output text)"
   rm -f "$payload"
 
-  log "Waiting for command $cmd_id"
+  log "Waiting for command $cmd_id (nginx/api builds can take 20–40 min; this line stays quiet until status changes)"
   local status="Pending"
-  for _ in $(seq 1 240); do
+  local n=0
+  for _ in $(seq 1 720); do
+    n=$((n + 1))
     status="$(aws_regional ssm get-command-invocation \
       --command-id "$cmd_id" \
       --instance-id "$INSTANCE_ID" \
@@ -303,6 +309,9 @@ PY
     case "$status" in
       Success|Failed|Cancelled|TimedOut) break ;;
     esac
+    if (( n % 6 == 0 )); then
+      log "still $status after $((n * 5))s — remote log: /var/log/tradnest-cutover.log"
+    fi
     sleep 5
   done
 
