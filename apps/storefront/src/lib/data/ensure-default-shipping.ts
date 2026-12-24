@@ -6,28 +6,37 @@ import { sdk } from '@/lib/client';
 import { retrieveCart } from '@/lib/data/cart';
 import { getAuthHeaders, getCacheTag } from '@/lib/data/cookies';
 import { listCartShippingMethods } from '@/lib/data/fulfillment';
-import { shippingOptionIdsToApply } from '@/lib/helpers/default-shipping';
+import { shippingPlanForCart } from '@/lib/helpers/default-shipping';
+
+type CartOfferItem = {
+  requires_shipping?: boolean | null
+  offer?: { shipping_profile_id?: string | null } | null
+}
 
 export const ensureCartDefaultShipping = async (cartId: string) => {
   try {
     const cart = await retrieveCart();
-    if ((cart?.shipping_methods?.length ?? 0) > 0) {
-      return { ok: true, applied: 0 };
-    }
-
     const options = await listCartShippingMethods(cartId, false);
     if (!options?.length) {
       return { ok: true, applied: 0 };
     }
 
-    const applied = new Set(
-      (cart?.shipping_methods ?? [])
-        .map(method => method.shipping_option_id)
-        .filter((id): id is string => !!id)
+    const requiredProfiles = [
+      ...new Set(
+        ((cart?.items ?? []) as CartOfferItem[])
+          .filter(item => item.requires_shipping !== false)
+          .map(item => item.offer?.shipping_profile_id)
+          .filter((id): id is string => !!id)
+      )
+    ];
+
+    const plan = shippingPlanForCart(
+      options,
+      cart?.shipping_methods ?? [],
+      requiredProfiles
     );
 
-    const ids = shippingOptionIdsToApply(options, applied);
-    if (!ids.length) {
+    if (!plan.apply.length && !plan.remove.length) {
       return { ok: true, applied: 0 };
     }
 
@@ -35,7 +44,19 @@ export const ensureCartDefaultShipping = async (cartId: string) => {
       ...(await getAuthHeaders())
     };
 
-    for (const option_id of ids) {
+    for (const shippingMethodId of plan.remove) {
+      await (
+        sdk.store.carts.$id.shippingMethods as unknown as {
+          delete: (input: never) => Promise<unknown>
+        }
+      ).delete({
+        $id: cartId,
+        shipping_method_ids: [shippingMethodId],
+        fetchOptions: { headers }
+      } as never);
+    }
+
+    for (const option_id of plan.apply) {
       await sdk.store.carts.$id.shippingMethods.mutate({
         $id: cartId,
         option_id,
@@ -48,7 +69,7 @@ export const ensureCartDefaultShipping = async (cartId: string) => {
       revalidateTag(cartCacheTag);
     }
 
-    return { ok: true, applied: ids.length };
+    return { ok: true, applied: plan.apply.length };
   } catch {
     return { ok: false, applied: 0 };
   }

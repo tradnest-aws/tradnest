@@ -73,7 +73,8 @@ export const validateSellerCartShippingStep = createStep(
         // The offer, not the master product, owns the shipping profile a
         // seller ships from.
         const missingProfiles = itemsRequiringShipping
-            .map((item) => item.offer?.shipping_profile_id ?? undefined)
+            .map((item) => item.offer?.shipping_profile_id)
+            .filter((profileId): profileId is string => !!profileId)
             .filter((profileId) => !availableProfiles.has(profileId))
 
         if (missingProfiles.length > 0) {

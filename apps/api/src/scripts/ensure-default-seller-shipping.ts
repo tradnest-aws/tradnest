@@ -37,6 +37,11 @@ type LocationLink = {
 
 type OptionLink = {
   shipping_option_id?: string
+  shipping_option?: { shipping_profile_id?: string | null } | null
+}
+
+type OfferRow = {
+  shipping_profile_id?: string | null
 }
 
 function asId(value: string | undefined | null): string {
@@ -91,6 +96,15 @@ export default async function ensureDefaultSellerShipping({
     })
     shippingProfileId = createdProfile.id
   }
+
+  const { data: defaultProfiles } = await query.graph({
+    entity: "shipping_profile",
+    fields: ["id"],
+    filters: { type: "default" },
+  })
+  const defaultProfileIds = (defaultProfiles as Array<{ id?: string }>)
+    .map((profile) => profile.id)
+    .filter((id): id is string => !!id)
 
   const { data: sellers } = await query.graph({
     entity: "seller",
@@ -235,13 +249,35 @@ export default async function ensureDefaultSellerShipping({
 
     const { data: optionLinks } = await query.graph({
       entity: "shipping_option_seller",
-      fields: ["shipping_option_id"],
+      fields: ["shipping_option_id", "shipping_option.shipping_profile_id"],
       filters: { seller_id: sellerId },
     })
-    if ((optionLinks as OptionLink[]).length) {
-      continue
+    const existingProfiles = new Set(
+      (optionLinks as OptionLink[])
+        .map((link) => link.shipping_option?.shipping_profile_id)
+        .filter((id): id is string => !!id)
+    )
+
+    const profileIds = new Set<string>()
+    if (shippingProfileId) {
+      profileIds.add(shippingProfileId)
     }
-    if (!serviceZoneId || !shippingProfileId) {
+    for (const profileId of defaultProfileIds) {
+      profileIds.add(profileId)
+    }
+    const { data: sellerOffers } = await query.graph({
+      entity: "offer",
+      fields: ["shipping_profile_id"],
+      filters: { seller_id: sellerId },
+      pagination: { take: 500 },
+    })
+    for (const offer of sellerOffers as OfferRow[]) {
+      if (offer.shipping_profile_id) {
+        profileIds.add(offer.shipping_profile_id)
+      }
+    }
+
+    if (!serviceZoneId || !profileIds.size) {
       continue
     }
 
@@ -253,31 +289,36 @@ export default async function ensureDefaultSellerShipping({
       prices.push({ region_id: regionId, amount: 0 })
     }
 
+    const missingProfiles = [...profileIds].filter(
+      (profileId) => !existingProfiles.has(profileId)
+    )
+    if (!missingProfiles.length) {
+      continue
+    }
+
     await createSellerShippingOptionsWorkflow(container).run({
       input: {
         seller_id: sellerId,
-        shipping_options: [
-          {
-            name: OPTION_NAME,
-            price_type: "flat",
-            provider_id: "manual_manual",
-            service_zone_id: serviceZoneId,
-            shipping_profile_id: shippingProfileId,
-            type: {
-              label: OPTION_NAME,
-              description: "משלוח ברירת מחדל",
-              code: "standard",
-            },
-            prices,
-            rules: [
-              { attribute: "enabled_in_store", value: "true", operator: "eq" },
-              { attribute: "is_return", value: "false", operator: "eq" },
-            ],
+        shipping_options: missingProfiles.map((profileId) => ({
+          name: OPTION_NAME,
+          price_type: "flat" as const,
+          provider_id: "manual_manual",
+          service_zone_id: serviceZoneId,
+          shipping_profile_id: profileId,
+          type: {
+            label: OPTION_NAME,
+            description: "משלוח ברירת מחדל",
+            code: "standard",
           },
-        ],
+          prices,
+          rules: [
+            { attribute: "enabled_in_store", value: "true", operator: "eq" },
+            { attribute: "is_return", value: "false", operator: "eq" },
+          ],
+        })),
       },
     })
-    createdOptions += 1
+    createdOptions += missingProfiles.length
     } catch (error) {
       console.warn(
         `ensure-default-seller-shipping: skipped seller ${sellerId}:`,
