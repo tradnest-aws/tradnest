@@ -7,12 +7,12 @@ import PaymentWrapper from '@/components/organisms/PaymentContainer/PaymentWrapp
 import { CartAddressSection } from '@/components/sections/CartAddressSection/CartAddressSection';
 import CartPaymentSection from '@/components/sections/CartPaymentSection/CartPaymentSection';
 import CartReview from '@/components/sections/CartReview/CartReview';
-import CartShippingMethodsSection from '@/components/sections/CartShippingMethodsSection/CartShippingMethodsSection';
+import { SkipCheckoutDelivery } from '@/components/molecules/SkipCheckoutDelivery/SkipCheckoutDelivery';
 import { listParkedOrders, retrieveCart } from '@/lib/data/cart';
 import { retrieveCustomer } from '@/lib/data/customer';
 import { getMarketCopy } from '@/lib/i18n/market-copy';
 import { getStorefrontLanguage } from '@/lib/i18n/language-cookie';
-import { listCartShippingMethods } from '@/lib/data/fulfillment';
+import { ensureCartDefaultShipping } from '@/lib/data/ensure-default-shipping';
 import { listCartPaymentMethods } from '@/lib/data/payment';
 import { headers } from 'next/headers';
 import { DEFAULT_STOREFRONT_LOCALE, getCopy } from '@/lib/i18n/copy';
@@ -43,8 +43,11 @@ async function CheckoutPageContent({}) {
     return notFound();
   }
 
-  const shippingMethods = await listCartShippingMethods(cart.id, false);
-  const paymentMethods = await listCartPaymentMethods(cart.region?.id ?? '');
+  await ensureCartDefaultShipping(cart.id);
+  const cartWithShipping = (await retrieveCart()) ?? cart;
+  const paymentMethods = await listCartPaymentMethods(
+    cartWithShipping.region?.id ?? ''
+  );
   const [customer, parkedOrders, language] = await Promise.all([
     retrieveCustomer(),
     listParkedOrders().catch(() => []),
@@ -53,7 +56,7 @@ async function CheckoutPageContent({}) {
   const market = getMarketCopy(language);
 
   return (
-    <PaymentWrapper cart={cart}>
+    <PaymentWrapper cart={cartWithShipping}>
       <main className="container" data-testid="checkout-page">
         {parkedOrders.length ? (
           <p className="mb-4 text-sm text-secondary" data-testid="checkout-parked-remain">
@@ -62,22 +65,19 @@ async function CheckoutPageContent({}) {
         ) : null}
         <div className="grid gap-8 lg:grid-cols-11">
           <div className="flex flex-col gap-4 lg:col-span-6" data-testid="checkout-steps-container">
+            <SkipCheckoutDelivery />
             <CartAddressSection
-              cart={cart}
+              cart={cartWithShipping}
               customer={customer}
             />
-            <CartShippingMethodsSection
-              cart={cart}
-              availableShippingMethods={shippingMethods as any}
-            />
             <CartPaymentSection
-              cart={cart}
+              cart={cartWithShipping}
               availablePaymentMethods={paymentMethods}
             />
           </div>
 
           <div className="lg:col-span-5" data-testid="checkout-review-container">
-            <CartReview cart={cart} />
+            <CartReview cart={cartWithShipping} />
           </div>
         </div>
       </main>

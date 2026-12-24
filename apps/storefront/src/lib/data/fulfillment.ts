@@ -49,19 +49,24 @@ function flattenSellerShippingOptions(
     return null;
   }
 
-  const groups = Array.isArray(shipping_options)
-    ? [shipping_options]
-    : Object.values(shipping_options);
-
-  return groups.flat().map(option => {
+  const stamp = (option: StoreCardShippingMethod, sellerIdFromKey?: string) => {
     const seller = (option as { seller?: { id?: string; name?: string } }).seller;
     return {
       ...option,
-      seller_id: (option as { seller_id?: string }).seller_id ?? seller?.id,
+      seller_id:
+        (option as { seller_id?: string }).seller_id ?? seller?.id ?? sellerIdFromKey,
       seller_name:
         (option as { seller_name?: string }).seller_name ?? seller?.name
     } as StoreCardShippingMethod;
-  });
+  };
+
+  if (Array.isArray(shipping_options)) {
+    return shipping_options.map(option => stamp(option));
+  }
+
+  return Object.entries(shipping_options).flatMap(([sellerId, options]) =>
+    options.map(option => stamp(option, sellerId))
+  );
 }
 
 export const calculatePriceForShippingOption = async (
