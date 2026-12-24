@@ -164,6 +164,64 @@ PY
   rm -f "$body"
 }
 
+ensure_published_products_on_default_channel() {
+  local email="${TRADNEST_ADMIN_EMAIL:-superadmin@aztrade.il}"
+  local pass="${TRADNEST_ADMIN_PASSWORD:-supersecret}"
+  local token body
+  log "Link published products to the default sales channel"
+  token="$(curl -sS -X POST "http://127.0.0.1:${API_PORT}/auth/user/emailpass" \
+    -H 'content-type: application/json' \
+    -d "{\"email\":\"${email}\",\"password\":\"${pass}\"}" \
+    | python3 -c 'import json,sys; print(json.load(sys.stdin).get("token",""))' 2>/dev/null || true)"
+  if [[ -z "$token" ]]; then
+    log "WARN: could not mint admin JWT — skip sales-channel link"
+    return 0
+  fi
+  body="$(mktemp)"
+  curl -sS -o "$body" -H "authorization: Bearer ${token}" \
+    "http://127.0.0.1:${API_PORT}/admin/stores?fields=*default_sales_channel"
+  local sc
+  sc="$(python3 - "$body" <<'PY'
+import json, sys
+data = json.loads(open(sys.argv[1]).read())
+stores = data.get("stores") or []
+if not stores:
+    raise SystemExit(1)
+store = stores[0]
+print(store.get("default_sales_channel_id") or "")
+PY
+)" || sc=""
+  if [[ -z "$sc" ]]; then
+    log "WARN: no default sales channel — skip product link"
+    rm -f "$body"
+    return 0
+  fi
+  curl -sS -o "$body" -H "authorization: Bearer ${token}" \
+    "http://127.0.0.1:${API_PORT}/admin/products?limit=200&status[]=published&fields=id"
+  python3 - "$body" "$token" "$sc" "${API_PORT}" <<'PY'
+import json, sys, urllib.request
+products_path, token, sc, port = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+data = json.loads(open(products_path).read())
+ids = [p.get("id") for p in (data.get("products") or []) if p.get("id")]
+if not ids:
+    print("No published products to link")
+    raise SystemExit(0)
+req = urllib.request.Request(
+    f"http://127.0.0.1:{port}/admin/sales-channels/{sc}/products",
+    data=json.dumps({"add": ids}).encode(),
+    headers={
+        "authorization": f"Bearer {token}",
+        "content-type": "application/json",
+    },
+    method="POST",
+)
+with urllib.request.urlopen(req, timeout=60) as resp:
+    resp.read()
+print(f"Linked {len(ids)} published products to {sc}")
+PY
+  rm -f "$body"
+}
+
 ensure_product_id_columns() {
   log "Ensure product_id columns (fixes /app product 400: product_option, product_attribute, offer)"
   chmod +x "$DEPLOY_DIR/scripts/ensure-product-id-columns.sh"
@@ -1119,6 +1177,7 @@ if [[ "${TRADNEST_STEP:-}" == "nginx" ]]; then
   wait_for_api_health
   ensure_platform_admin
   ensure_israel_region
+  ensure_published_products_on_default_channel
   ensure_storefront_publishable_key
   build_vendor_spa
   write_vendor_unit
@@ -1141,6 +1200,8 @@ if [[ "${TRADNEST_STEP:-}" == "admin" ]]; then
   wait_for_api_health
   ensure_platform_admin
   ensure_israel_region
+  ensure_published_products_on_default_channel
+  systemctl restart tradnest-storefront 2>/dev/null || true
   echo "API:            $PUBLIC_ORIGIN/health"
   echo "Storefront:     $PUBLIC_ORIGIN/"
   echo "Admin:          $PUBLIC_ORIGIN/app"
@@ -1274,6 +1335,7 @@ start_tradnest_api
 wait_for_api_health
 ensure_platform_admin
 ensure_israel_region
+ensure_published_products_on_default_channel
 ensure_storefront_publishable_key
 log "Build storefront after publishable key is in .env"
 ( cd "$DEPLOY_DIR/apps/storefront" && bun run build )
