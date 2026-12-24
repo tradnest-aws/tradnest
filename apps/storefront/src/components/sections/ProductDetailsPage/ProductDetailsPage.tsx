@@ -29,7 +29,7 @@ export const ProductDetailsPage = async ({
     }).then(({ response }) => response.products[0]),
   ])
 
-  if (!prod) return null
+  if (!prod) return <NotFound />
   const catalogProduct = prod as typeof prod & {
     seller?: { store_status?: string }
   }

@@ -11,6 +11,14 @@ test("decodes a percent-encoded Hebrew seller handle", () => {
   expect(decodeSellerHandle(ENCODED)).toBe("מחסני-ברק")
 })
 
+test("decodes a percent-encoded Hebrew product handle", () => {
+  expect(
+    decodeSellerHandle(
+      "%D7%A0%D7%A2%D7%9C%D7%99-%D7%A2%D7%91%D7%95%D7%93%D7%94"
+    )
+  ).toBe("נעלי-עבודה")
+})
+
 test("leaves an already decoded handle unchanged", () => {
   expect(decodeSellerHandle("מחסני-ברק")).toBe("מחסני-ברק")
   expect(decodeSellerHandle("floor-cleaner")).toBe("floor-cleaner")
