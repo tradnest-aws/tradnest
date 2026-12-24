@@ -21,6 +21,15 @@ export const ISRAEL_COUNTRY = "il"
 export const ISRAEL_CURRENCY = "ils"
 export const ISRAEL_PRIMARY_SELLER_EMAIL = "pack@tradnest.il"
 
+export const israelSellerEmailByCategory: Record<string, string> = {
+  "אריזות": "pack@tradnest.il",
+  "מזון סיטונאי": "galil@tradnest.il",
+  "חומרי בניין": "steel@tradnest.il",
+  "ציוד משרדי": "office@tradnest.il",
+  "ניקיון תעשייתי": "clean@tradnest.il",
+  "בטיחות וציוד מגן": "safety@tradnest.il",
+}
+
 export const israelSellers: IsraelSeedSeller[] = [
   {
     name: "מחסני ברק",
@@ -67,6 +76,15 @@ export const israelSellers: IsraelSeedSeller[] = [
     address_1: "העצמאות 55",
     description: "חומרי ניקוי תעשייתיים, חומרי חיטוי וציוד לניקיון מוסדי.",
   },
+  {
+    name: "מגן ובטיחות הנגב",
+    email: "safety@tradnest.il",
+    first_name: "רותם",
+    last_name: "עמר",
+    city: "באר שבע",
+    address_1: "ההסתדרות 21",
+    description: "ציוד מגן אישי לקבלנים ולאתרי בנייה: כובעים, אפודים, נעליים וכפפות.",
+  },
 ]
 
 export const israelCategories = [
@@ -99,6 +117,12 @@ export const israelCategories = [
     handle: "cleaning",
     iconUrl:
       "https://images.unsplash.com/photo-1563453392212-326f5e854473?auto=format&fit=crop&w=400&h=400&q=80",
+  },
+  {
+    name: "בטיחות וציוד מגן",
+    handle: "safety",
+    iconUrl:
+      "https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?auto=format&fit=crop&w=400&h=400&q=80",
   },
 ] as const
 
@@ -147,6 +171,15 @@ export const israelProducts: IsraelSeedProduct[] = [
     priceIls: 74,
     imageUrl:
       "https://images.unsplash.com/photo-1600880292203-757bb62b4baf?auto=format&fit=crop&w=800&h=800&q=80",
+  },
+  {
+    title: "שקיות נייר חומות — חבילת 250",
+    handle: "brown-paper-bags-250",
+    category: "אריזות",
+    description: "שקיות נייר לנקודות מכירה ולמשלוחים. חבילת סיטונאות.",
+    priceIls: 58,
+    imageUrl:
+      "https://images.unsplash.com/photo-1578662996442-48f60103fc96?auto=format&fit=crop&w=800&h=800&q=80",
   },
   {
     title: "עגבניות שרי — קרטון 5 ק״ג",
@@ -327,5 +360,95 @@ export const israelProducts: IsraelSeedProduct[] = [
     priceIls: 58,
     imageUrl:
       "https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=800&h=800&q=80",
+  },
+  {
+    title: "עדשים אדומות — שק 25 ק״ג",
+    handle: "red-lentils-25kg",
+    category: "מזון סיטונאי",
+    description: "עדשים לבישול מוסדי. שק תעשייתי אטום.",
+    priceIls: 112,
+    imageUrl:
+      "https://images.unsplash.com/photo-1615485290382-441e4d049cb5?auto=format&fit=crop&w=800&h=800&q=80",
+  },
+  {
+    title: "צבע קיר לבן — דלי 18 ליטר",
+    handle: "wall-paint-white-18l",
+    category: "חומרי בניין",
+    description: "צבע אקרילי פנים לקבלנים. דלי סיטונאי.",
+    priceIls: 145,
+    imageUrl:
+      "https://images.unsplash.com/photo-1562259949-e8e7689d7828?auto=format&fit=crop&w=800&h=800&q=80",
+  },
+  {
+    title: "תיקיות תלייה — קרטון 50",
+    handle: "hanging-folders-50",
+    category: "ציוד משרדי",
+    description: "תיקיות ארכיון למשרדים ולמוסדות. קרטון סיטונאי.",
+    priceIls: 47,
+    imageUrl:
+      "https://images.unsplash.com/photo-1568667256549-094345857637?auto=format&fit=crop&w=800&h=800&q=80",
+  },
+  {
+    title: "מטאטא תעשייתי — מארז 10",
+    handle: "industrial-broom-10",
+    category: "ניקיון תעשייתי",
+    description: "מטאטאים למחסן ולמפעל. מארז סיטונאי.",
+    priceIls: 89,
+    imageUrl:
+      "https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=800&h=800&q=80",
+  },
+  {
+    title: "כובע מגן קשיח",
+    handle: "hard-hat",
+    category: "בטיחות וציוד מגן",
+    description: "קסדת מגן לאתר בנייה, תקן בטיחות. מינימום הזמנה 10 יחידות.",
+    priceIls: 36,
+    imageUrl:
+      "https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?auto=format&fit=crop&w=800&h=800&q=80",
+  },
+  {
+    title: "אפוד זוהר — מארז 20",
+    handle: "hi-vis-vest-20",
+    category: "בטיחות וציוד מגן",
+    description: "אפוד זוהר לעובדי שטח ואתר. מארז סיטונאי.",
+    priceIls: 84,
+    imageUrl:
+      "https://images.unsplash.com/photo-1581092795360-fd1ca04f0952?auto=format&fit=crop&w=800&h=800&q=80",
+  },
+  {
+    title: "נעלי עבודה עם מגן פלדה",
+    handle: "steel-toe-boots",
+    category: "בטיחות וציוד מגן",
+    description: "נעלי בטיחות לאתר ולמחסן. מידות מעורבות לפי הזמנה.",
+    priceIls: 129,
+    imageUrl:
+      "https://images.unsplash.com/photo-1605810230434-7631ac76ec81?auto=format&fit=crop&w=800&h=800&q=80",
+  },
+  {
+    title: "כפפות עבודה עור — קרטון 60",
+    handle: "leather-work-gloves-60",
+    category: "בטיחות וציוד מגן",
+    description: "כפפות עור לקבלנים. קרטון סיטונאי.",
+    priceIls: 198,
+    imageUrl:
+      "https://images.unsplash.com/photo-1520903920243-00d26545e48b?auto=format&fit=crop&w=800&h=800&q=80",
+  },
+  {
+    title: "משקפי מגן — מארז 24",
+    handle: "safety-goggles-24",
+    category: "בטיחות וציוד מגן",
+    description: "משקפי מגן שקופים לעבודות חיתוך וריתוך קל.",
+    priceIls: 72,
+    imageUrl:
+      "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=800&h=800&q=80",
+  },
+  {
+    title: "אוזניות מגן — מארז 12",
+    handle: "ear-muffs-12",
+    category: "בטיחות וציוד מגן",
+    description: "הגנת שמיעה לאתר בנייה ולמפעל.",
+    priceIls: 156,
+    imageUrl:
+      "https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=800&h=800&q=80",
   },
 ]

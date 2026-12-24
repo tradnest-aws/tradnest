@@ -41,6 +41,7 @@ import {
   ISRAEL_CURRENCY,
   israelCategories,
   israelProducts,
+  israelSellerEmailByCategory,
   israelSellers,
 } from "./seed-israel-catalog"
 
@@ -476,54 +477,82 @@ export default async function seedIsraelHebrew({
 
   if (productsToCreate.length) {
     const products: CreateProductDTO[] = productsToCreate.map((item) => {
-    const sku = item.handle.toUpperCase().replace(/-/g, "")
-    const image = {
-      url: item.imageUrl,
-    }
-    const category = resolveCategory(item.category)
-    if (!category) {
-      throw new Error(`Missing category ${item.category}`)
-    }
-    return {
-      title: item.title,
-      category_ids: [category.id],
-      description: item.description,
-      handle: item.handle,
-      status: ProductStatus.PUBLISHED,
-      thumbnail: image.url,
-      images: [image],
-      variants: [
-        {
-          title: "יחידה",
-          sku: `${sku}-U`,
-        },
-      ],
-    }
-  })
+      const sku = item.handle.toUpperCase().replace(/-/g, "")
+      const image = {
+        url: item.imageUrl,
+      }
+      const category = resolveCategory(item.category)
+      if (!category) {
+        throw new Error(`Missing category ${item.category}`)
+      }
+      return {
+        title: item.title,
+        category_ids: [category.id],
+        description: item.description,
+        handle: item.handle,
+        status: ProductStatus.PUBLISHED,
+        thumbnail: image.url,
+        images: [image],
+        variants: [
+          {
+            title: "יחידה",
+            sku: `${sku}-U`,
+          },
+        ],
+      }
+    })
 
-  await createProductsWorkflow(container).run({
-    input: {
-      created_by: sellers[0].memberId,
-      products,
-    },
-  })
+    await createProductsWorkflow(container).run({
+      input: {
+        created_by: sellers[0].memberId,
+        products,
+      },
+    })
+    logger.info(`Created ${products.length} catalog products`)
+  }
 
-  const priceByHandle = new Map(
-    israelProducts.map((item) => [item.handle, item.priceIls])
+  const sellerByEmail = new Map(
+    israelSellers.map((config, index) => [config.email, sellers[index]])
   )
-  const { data: seededProducts } = await query.graph({
+  const metaByHandle = new Map(
+    israelProducts.map((item) => [item.handle, item])
+  )
+  const { data: catalogForOffers } = await query.graph({
     entity: "product",
     fields: ["id", "handle", "variants.id", "variants.sku"],
     filters: {
-      handle: productsToCreate.map((item) => item.handle),
+      handle: israelProducts.map((item) => item.handle),
     },
   })
+  const { data: existingOffers } = await query.graph({
+    entity: "offer",
+    fields: ["variant_id", "seller_id"],
+    pagination: { take: 2000, skip: 0 },
+  })
+  const offeredKeys = new Set(
+    (existingOffers as { variant_id: string; seller_id: string }[]).map(
+      (offer) => `${offer.seller_id}:${offer.variant_id}`
+    )
+  )
 
   const offers: CreateOfferDTO[] = []
-  for (const [productIndex, product] of seededProducts.entries()) {
-    const basePrice = priceByHandle.get(product.handle) ?? 50
-    const seller = sellers[productIndex % sellers.length]
-    for (const variant of product.variants as { id: string; sku: string | null }[]) {
+  for (const product of catalogForOffers as {
+    handle: string
+    variants: { id: string; sku: string | null }[]
+  }[]) {
+    const meta = metaByHandle.get(product.handle)
+    if (!meta) {
+      continue
+    }
+    const sellerEmail = israelSellerEmailByCategory[meta.category]
+    const seller = sellerEmail ? sellerByEmail.get(sellerEmail) : undefined
+    if (!seller) {
+      throw new Error(`No seeded seller for category ${meta.category}`)
+    }
+    for (const variant of product.variants) {
+      if (offeredKeys.has(`${seller.id}:${variant.id}`)) {
+        continue
+      }
       const sku = `HE-${seller.id.slice(-4)}-${variant.sku}`
       offers.push({
         seller_id: seller.id,
@@ -542,18 +571,17 @@ export default async function seedIsraelHebrew({
             ],
           },
         ],
-        prices: [{ amount: basePrice, currency_code: ISRAEL_CURRENCY }],
+        prices: [{ amount: meta.priceIls, currency_code: ISRAEL_CURRENCY }],
       })
     }
   }
 
-  await createOffersWorkflow(container).run({ input: { offers } })
-    logger.info(
-      `Seeded ${sellers.length} Hebrew sellers, ${products.length} products, ${offers.length} offers. Region Israel / ILS only.`
-    )
-  } else {
-    logger.info("All Hebrew catalog handles already exist.")
+  if (offers.length) {
+    await createOffersWorkflow(container).run({ input: { offers } })
   }
+  logger.info(
+    `Seeded ${sellers.length} Hebrew sellers, ${israelProducts.length} products, ${offers.length} new offers. Region Israel / ILS only.`
+  )
 
   const photoByHandle = new Map(
     israelProducts.map((item) => [item.handle, item.imageUrl])
