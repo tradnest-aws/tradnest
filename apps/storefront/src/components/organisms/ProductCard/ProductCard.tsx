@@ -6,6 +6,7 @@ import { HttpTypes } from "@medusajs/types"
 import { cn } from "@/lib/utils"
 import LocalizedClientLink from "@/components/molecules/LocalizedLink/LocalizedLink"
 import { getProductPrice } from "@/lib/helpers/get-product-price"
+import { storefrontMediaSrc } from "@/lib/helpers/media-src"
 import { Product } from "@/types/product"
 import { useCopy } from "@/lib/i18n/useCopy"
 import { useSession } from "@/components/providers"
@@ -48,7 +49,7 @@ export const ProductCard = ({
               <Image
                 priority
                 fetchPriority="high"
-                src={decodeURIComponent(product.thumbnail)}
+                src={storefrontMediaSrc(product.thumbnail)}
                 alt={t.productImageAlt(productName)}
                 width={100}
                 height={100}

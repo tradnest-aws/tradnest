@@ -5,6 +5,7 @@ import {
 import type { SellerDTO } from "@mercurjs/types"
 import type { SellerCatalogOffer } from "@/lib/data/seller-catalog"
 import { getOfferAmount, getOfferCurrency, getOfferStock } from "@/lib/helpers/buybox"
+import { storefrontMediaSrc } from "@/lib/helpers/media-src"
 
 export type MarketListing = {
   offerId: string
@@ -51,7 +52,7 @@ export const toMarketListing = (offer: SellerCatalogOffer): MarketListing | null
     productId: offer.product_id || product?.id || "",
     productHandle,
     name: product?.title?.trim() || productHandle,
-    image: product?.thumbnail ? decodeURIComponent(product.thumbnail) : "",
+    image: storefrontMediaSrc(product?.thumbnail, ""),
     categoryHandles: offer.categoryHandles,
     price: getOfferAmount(offer),
     currency: getOfferCurrency(offer),
