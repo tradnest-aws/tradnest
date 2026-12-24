@@ -109,6 +109,61 @@ ensure_platform_admin() {
   ensure_one_platform_admin rafat@tradnest.il Rafat Tradnest
 }
 
+# Storefront catalog and offer prices need a Medusa region (country il).
+# Without it, GET /store/offers?fields=+calculated_price fails and home listings stay empty.
+ensure_israel_region() {
+  local email="${TRADNEST_ADMIN_EMAIL:-superadmin@aztrade.il}"
+  local pass="${TRADNEST_ADMIN_PASSWORD:-supersecret}"
+  local token body
+  log "Ensure Israel region (il / ils) for storefront pricing"
+  token="$(curl -sS -X POST "http://127.0.0.1:${API_PORT}/auth/user/emailpass" \
+    -H 'content-type: application/json' \
+    -d "{\"email\":\"${email}\",\"password\":\"${pass}\"}" \
+    | python3 -c 'import json,sys; print(json.load(sys.stdin).get("token",""))' 2>/dev/null || true)"
+  if [[ -z "$token" ]]; then
+    log "WARN: could not mint admin JWT — skip Israel region"
+    return 0
+  fi
+  body="$(mktemp)"
+  curl -sS -o "$body" -H "authorization: Bearer ${token}" \
+    "http://127.0.0.1:${API_PORT}/admin/regions" || true
+  if python3 - "$body" <<'PY'
+import json, sys
+try:
+    data = json.loads(open(sys.argv[1]).read())
+except json.JSONDecodeError:
+    raise SystemExit(1)
+for region in data.get("regions") or []:
+    for country in region.get("countries") or []:
+        if isinstance(country, dict) and str(country.get("iso_2") or "").lower() == "il":
+            print(f"Israel region already present {region.get('id')}")
+            raise SystemExit(0)
+raise SystemExit(1)
+PY
+  then
+    rm -f "$body"
+    return 0
+  fi
+  curl -sS -o "$body" -X POST "http://127.0.0.1:${API_PORT}/admin/regions" \
+    -H "authorization: Bearer ${token}" \
+    -H 'content-type: application/json' \
+    -d '{"name":"Israel","currency_code":"ils","countries":["il"],"payment_providers":["pp_system_default"]}'
+  python3 - "$body" <<'PY'
+import json, sys
+raw = open(sys.argv[1]).read()
+try:
+    data = json.loads(raw)
+except json.JSONDecodeError:
+    print(f"POST /admin/regions failed {raw[:400]}", file=sys.stderr)
+    raise SystemExit(0)
+if "region" not in data:
+    print(f"POST /admin/regions {data}", file=sys.stderr)
+    raise SystemExit(0)
+print(f"Created Israel region {data['region'].get('id')}")
+PY
+  rm -f "$body"
+}
+
 ensure_product_id_columns() {
   log "Ensure product_id columns (fixes /app product 400: product_option, product_attribute, offer)"
   chmod +x "$DEPLOY_DIR/scripts/ensure-product-id-columns.sh"
@@ -1063,6 +1118,7 @@ if [[ "${TRADNEST_STEP:-}" == "nginx" ]]; then
   start_tradnest_api
   wait_for_api_health
   ensure_platform_admin
+  ensure_israel_region
   ensure_storefront_publishable_key
   build_vendor_spa
   write_vendor_unit
@@ -1084,6 +1140,7 @@ if [[ "${TRADNEST_STEP:-}" == "admin" ]]; then
   log "Create/reset platform superadmin users (no rebuild)"
   wait_for_api_health
   ensure_platform_admin
+  ensure_israel_region
   echo "API:            $PUBLIC_ORIGIN/health"
   echo "Storefront:     $PUBLIC_ORIGIN/"
   echo "Admin:          $PUBLIC_ORIGIN/app"
@@ -1098,6 +1155,7 @@ fi
 
 if [[ "${TRADNEST_STEP:-}" == "seed" ]]; then
   ensure_platform_admin
+  ensure_israel_region
   ensure_product_id_columns
   ensure_http_session_cookies
   write_api_unit
@@ -1215,6 +1273,7 @@ fi
 start_tradnest_api
 wait_for_api_health
 ensure_platform_admin
+ensure_israel_region
 ensure_storefront_publishable_key
 log "Build storefront after publishable key is in .env"
 ( cd "$DEPLOY_DIR/apps/storefront" && bun run build )
