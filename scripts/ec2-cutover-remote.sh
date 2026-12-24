@@ -1262,6 +1262,7 @@ if [[ "${TRADNEST_STEP:-}" == "seed" ]]; then
   ensure_israel_region
   ensure_product_id_columns
   ensure_http_session_cookies
+  build_mercur_core
   write_api_unit
   start_tradnest_api
   wait_for_api_health
@@ -1269,6 +1270,8 @@ if [[ "${TRADNEST_STEP:-}" == "seed" ]]; then
   verify_admin_products
   log "Seeding Israel / Hebrew demo catalog"
   medusa_cli exec ./src/scripts/seed-israel-he.ts
+  ensure_published_products_on_default_channel
+  bust_storefront_catalog_cache
   exit 0
 fi
 

@@ -29,7 +29,10 @@ import {
 } from "../steps"
 import { linkSellerInventoryItemStep } from "../../inventory-item/steps"
 import { OfferWorkflowEvents } from "../../events"
-import { defaultOfferLocationLevels } from "../utils/default-offer-stock"
+import {
+  defaultOfferLocationLevels,
+  sellerStockLocationIdFromLink,
+} from "../utils/default-offer-stock"
 
 export type CreateOffersWorkflowInput = {
   offers: CreateOfferDTO[]
@@ -76,8 +79,8 @@ export const createOffersWorkflow: ReturnWorkflow<
     )
 
     const { data: sellerStockLocations } = useQueryGraphStep({
-      entity: "stock_location",
-      fields: ["id"],
+      entity: "stock_location_seller",
+      fields: ["stock_location_id", "stock_location.id"],
       filters: { seller_id: sellerIdForStock },
     }).config({ name: "get-seller-stock-location-for-offer-create" })
 
@@ -97,9 +100,12 @@ export const createOffersWorkflow: ReturnWorkflow<
             default_sales_channel?: { stock_locations?: { id?: string }[] }
           } | undefined
         )?.default_sales_channel?.stock_locations?.[0]?.id
-        const sellerLocationId = (
-          sellerStockLocations[0] as { id?: string } | undefined
-        )?.id
+        const sellerLocationId = sellerStockLocationIdFromLink(
+          sellerStockLocations as Array<{
+            stock_location_id?: string
+            stock_location?: { id?: string }
+          }>,
+        )
         return channelLocationId || sellerLocationId || ""
       },
     )

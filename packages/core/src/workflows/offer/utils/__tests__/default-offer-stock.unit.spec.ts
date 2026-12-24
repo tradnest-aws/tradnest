@@ -1,6 +1,7 @@
 import {
   DEFAULT_OFFER_STOCKED_QUANTITY,
   defaultOfferLocationLevels,
+  sellerStockLocationIdFromLink,
 } from "../default-offer-stock"
 
 describe("defaultOfferLocationLevels", () => {
@@ -29,5 +30,19 @@ describe("defaultOfferLocationLevels", () => {
 
   it("returns no levels when there is no location to attach", () => {
     expect(defaultOfferLocationLevels(null)).toEqual([])
+  })
+})
+
+describe("sellerStockLocationIdFromLink", () => {
+  it("reads the linked location, not a StockLocation.seller_id column", () => {
+    expect(
+      sellerStockLocationIdFromLink([
+        { stock_location_id: "loc_link", stock_location: { id: "loc_nested" } },
+      ])
+    ).toEqual("loc_nested")
+    expect(
+      sellerStockLocationIdFromLink([{ stock_location_id: "loc_link" }])
+    ).toEqual("loc_link")
+    expect(sellerStockLocationIdFromLink([])).toEqual("")
   })
 })

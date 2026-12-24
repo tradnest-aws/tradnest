@@ -577,7 +577,17 @@ export default async function seedIsraelHebrew({
   }
 
   if (offers.length) {
-    await createOffersWorkflow(container).run({ input: { offers } })
+    const offersBySeller = new Map<string, CreateOfferDTO[]>()
+    for (const offer of offers) {
+      const batch = offersBySeller.get(offer.seller_id) ?? []
+      batch.push(offer)
+      offersBySeller.set(offer.seller_id, batch)
+    }
+    for (const sellerOffers of offersBySeller.values()) {
+      await createOffersWorkflow(container).run({
+        input: { offers: sellerOffers },
+      })
+    }
   }
   logger.info(
     `Seeded ${sellers.length} Hebrew sellers, ${israelProducts.length} products, ${offers.length} new offers. Region Israel / ILS only.`
