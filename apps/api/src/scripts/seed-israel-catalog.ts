@@ -30,6 +30,30 @@ export const israelSellerEmailByCategory: Record<string, string> = {
   "בטיחות וציוד מגן": "safety@tradnest.il",
 }
 
+export const findMissingIsraelCategories = <
+  T extends { name: string; handle: string },
+>(
+  wanted: readonly T[],
+  existing: readonly { name?: string | null; handle?: string | null }[]
+): T[] => {
+  const names = new Set(
+    existing.map((category) => category.name).filter((name): name is string => Boolean(name))
+  )
+  const handles = new Set(
+    existing
+      .map((category) => category.handle)
+      .filter((handle): handle is string => Boolean(handle))
+  )
+  return wanted.filter(
+    (category) => !names.has(category.name) && !handles.has(category.handle)
+  )
+}
+
+export const isDuplicateCategoryError = (error: unknown): boolean => {
+  const message = error instanceof Error ? error.message : String(error)
+  return /already exists/i.test(message)
+}
+
 export const israelSellers: IsraelSeedSeller[] = [
   {
     name: "מחסני ברק",

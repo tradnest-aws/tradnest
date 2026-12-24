@@ -1,6 +1,9 @@
 import { test, expect } from "bun:test"
 
 import {
+  findMissingIsraelCategories,
+  isDuplicateCategoryError,
+  israelCategories,
   israelProducts,
   israelSellerEmailByCategory,
   israelSellers,
@@ -22,4 +25,13 @@ test("seeds six vendors with 5–8 products each", () => {
     expect(count).toBeGreaterThanOrEqual(5)
     expect(count).toBeLessThanOrEqual(8)
   }
+})
+
+test("does not recreate categories that already have the seed handle", () => {
+  expect(
+    findMissingIsraelCategories(israelCategories, [
+      { name: "other", handle: "packaging" },
+    ])
+  ).not.toContainEqual(expect.objectContaining({ handle: "packaging" }))
+  expect(isDuplicateCategoryError(new Error("Product category with handle: packaging, already exists."))).toBe(true)
 })

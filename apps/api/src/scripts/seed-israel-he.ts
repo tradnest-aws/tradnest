@@ -39,6 +39,8 @@ import {
 import {
   ISRAEL_COUNTRY,
   ISRAEL_CURRENCY,
+  findMissingIsraelCategories,
+  isDuplicateCategoryError,
   israelCategories,
   israelProducts,
   israelSellerEmailByCategory,
@@ -155,32 +157,82 @@ export default async function seedIsraelHebrew({
     })
   }
 
-  const existingCats = await productModule.listProductCategories(
-    {},
-    { take: 500 }
-  )
-  const catByName = new Map(existingCats.map((category) => [category.name, category]))
-  const catByHandle = new Map(
-    existingCats.map((category) => [category.handle, category])
-  )
-  const missing = israelCategories.filter((category) => {
-    return !catByName.has(category.name) && !catByHandle.has(category.handle)
-  })
-  if (missing.length) {
-    const { result } = await createProductCategoriesWorkflow(container).run({
-      input: {
-        product_categories: missing.map((category, rank) => ({
-          name: category.name,
-          handle: category.handle,
-          is_active: true,
-          rank,
-        })),
-      },
-    })
-    result.forEach((category) => {
-      catByName.set(category.name, category)
+  type SeededCategory = {
+    id: string
+    name: string
+    handle?: string | null
+    metadata?: Record<string, unknown> | null
+  }
+  const catByName = new Map<string, SeededCategory>()
+  const catByHandle = new Map<string, SeededCategory>()
+  const rememberCategory = (category: SeededCategory) => {
+    catByName.set(category.name, category)
+    if (category.handle) {
       catByHandle.set(category.handle, category)
-    })
+    }
+  }
+
+  const { data: existingCatRows } = await query.graph({
+    entity: "product_category",
+    fields: ["id", "name", "handle", "metadata"],
+    pagination: { take: 1000, skip: 0 },
+  })
+  for (const category of existingCatRows as SeededCategory[]) {
+    rememberCategory(category)
+  }
+  const listedCats = await productModule.listProductCategories(
+    {},
+    { take: 1000 }
+  )
+  for (const category of listedCats) {
+    rememberCategory(category)
+  }
+
+  const missing = findMissingIsraelCategories(israelCategories, [
+    ...catByName.values(),
+    ...catByHandle.values(),
+  ])
+  for (const [rank, category] of missing.entries()) {
+    try {
+      const { result } = await createProductCategoriesWorkflow(container).run({
+        input: {
+          product_categories: [
+            {
+              name: category.name,
+              handle: category.handle,
+              is_active: true,
+              rank,
+            },
+          ],
+        },
+      })
+      if (result[0]) {
+        rememberCategory(result[0])
+      }
+    } catch (error) {
+      if (!isDuplicateCategoryError(error)) {
+        throw error
+      }
+      logger.info(
+        `Category handle "${category.handle}" already exists, reusing.`
+      )
+      const reused = await productModule.listProductCategories(
+        { handle: category.handle },
+        { take: 1, withDeleted: true }
+      )
+      if (reused[0]) {
+        rememberCategory(reused[0])
+        continue
+      }
+      const { data: graphReuse } = await query.graph({
+        entity: "product_category",
+        fields: ["id", "name", "handle", "metadata"],
+        filters: { handle: category.handle },
+      })
+      if (graphReuse[0]) {
+        rememberCategory(graphReuse[0] as SeededCategory)
+      }
+    }
   }
   const resolveCategory = (name: string) => {
     const meta = israelCategories.find((category) => category.name === name)
