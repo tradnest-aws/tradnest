@@ -64,9 +64,10 @@ function flattenSellerShippingOptions(
     return shipping_options.map(option => stamp(option));
   }
 
-  return Object.entries(shipping_options).flatMap(([sellerId, options]) =>
-    options.map(option => stamp(option, sellerId))
-  );
+  return Object.entries(shipping_options).flatMap(([sellerId, options]) => {
+    const list = Array.isArray(options) ? options : options ? [options] : [];
+    return list.map(option => stamp(option, sellerId));
+  });
 }
 
 export const calculatePriceForShippingOption = async (

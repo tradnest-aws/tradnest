@@ -12,7 +12,6 @@ import { listParkedOrders, retrieveCart } from '@/lib/data/cart';
 import { retrieveCustomer } from '@/lib/data/customer';
 import { getMarketCopy } from '@/lib/i18n/market-copy';
 import { getStorefrontLanguage } from '@/lib/i18n/language-cookie';
-import { ensureCartDefaultShipping } from '@/lib/data/ensure-default-shipping';
 import { listCartPaymentMethods } from '@/lib/data/payment';
 import { headers } from 'next/headers';
 import { DEFAULT_STOREFRONT_LOCALE, getCopy } from '@/lib/i18n/copy';
@@ -43,11 +42,7 @@ async function CheckoutPageContent({}) {
     return notFound();
   }
 
-  await ensureCartDefaultShipping(cart.id);
-  const cartWithShipping = (await retrieveCart()) ?? cart;
-  const paymentMethods = await listCartPaymentMethods(
-    cartWithShipping.region?.id ?? ''
-  );
+  const paymentMethods = await listCartPaymentMethods(cart.region?.id ?? '');
   const [customer, parkedOrders, language] = await Promise.all([
     retrieveCustomer(),
     listParkedOrders().catch(() => []),
@@ -56,7 +51,7 @@ async function CheckoutPageContent({}) {
   const market = getMarketCopy(language);
 
   return (
-    <PaymentWrapper cart={cartWithShipping}>
+    <PaymentWrapper cart={cart}>
       <main className="container" data-testid="checkout-page">
         {parkedOrders.length ? (
           <p className="mb-4 text-sm text-secondary" data-testid="checkout-parked-remain">
@@ -65,19 +60,19 @@ async function CheckoutPageContent({}) {
         ) : null}
         <div className="grid gap-8 lg:grid-cols-11">
           <div className="flex flex-col gap-4 lg:col-span-6" data-testid="checkout-steps-container">
-            <SkipCheckoutDelivery />
+            <SkipCheckoutDelivery cartId={cart.id} />
             <CartAddressSection
-              cart={cartWithShipping}
+              cart={cart}
               customer={customer}
             />
             <CartPaymentSection
-              cart={cartWithShipping}
+              cart={cart}
               availablePaymentMethods={paymentMethods}
             />
           </div>
 
           <div className="lg:col-span-5" data-testid="checkout-review-container">
-            <CartReview cart={cartWithShipping} />
+            <CartReview cart={cart} />
           </div>
         </div>
       </main>
