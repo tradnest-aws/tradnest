@@ -8,6 +8,7 @@ import { listProducts } from "@/lib/data/products"
 import { retrieveCustomer } from "@/lib/data/customer"
 import { getBuyboxWinner, getOfferAmount, getOfferCurrency, getOfferStock, rankOffers, type StoreOffer } from "@/lib/helpers/buybox"
 import { hasConnectedBusinessAccount } from "@/lib/helpers/business-account"
+import { storefrontMediaSrc } from "@/lib/helpers/media-src"
 import { getStorefrontLanguage } from "@/lib/i18n/language-cookie"
 import { getMarketCopy } from "@/lib/i18n/market-copy"
 import NotFound from "@/app/not-found"
@@ -29,7 +30,7 @@ export const ProductDetailsPage = async ({
     }).then(({ response }) => response.products[0]),
   ])
 
-  if (!prod) return null
+  if (!prod) return <NotFound />
   const catalogProduct = prod as typeof prod & {
     seller?: { store_status?: string }
   }
@@ -60,7 +61,7 @@ export const ProductDetailsPage = async ({
       <div className="product-stage">
         <div className="modal-product-image">
           <Image
-            src={decodeURIComponent(image)}
+            src={storefrontMediaSrc(image)}
             alt={prod.title}
             fill
             sizes="(min-width: 1024px) 44vw, 100vw"

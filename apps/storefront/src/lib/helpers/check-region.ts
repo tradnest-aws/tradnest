@@ -1,12 +1,23 @@
 import { listRegions } from "../data/regions"
 
-export const checkRegion = async (locale: string) => {
-  const regions = await listRegions()
-  const countries = regions
-    ?.map((r) => {
-      return r.countries?.map((c) => c.iso_2)
-    })
-    .flat()
+const defaultStorefrontLocale = () =>
+  (process.env.NEXT_PUBLIC_DEFAULT_REGION || "il").toLowerCase()
 
-  return countries.includes(locale) ? true : false
+export const checkRegion = async (locale: string) => {
+  const code = locale.toLowerCase()
+  if (code === defaultStorefrontLocale()) {
+    return true
+  }
+
+  try {
+    const regions = await listRegions()
+    const countries = (regions ?? [])
+      .flatMap((region) => (region.countries ?? []).map((country) => country.iso_2))
+      .filter((iso): iso is string => Boolean(iso))
+      .map((iso) => iso.toLowerCase())
+
+    return countries.includes(code)
+  } catch {
+    return false
+  }
 }

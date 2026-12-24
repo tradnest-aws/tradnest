@@ -4,6 +4,7 @@ import { HttpTypes } from '@medusajs/types';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 
+import { serializeActionError } from '@/lib/helpers/action-error';
 import medusaError from '@/lib/helpers/medusa-error';
 import {
   parkOrder,
@@ -692,7 +693,11 @@ export async function setShippingMethod({
   const res = await sdk.store.carts.$id.shippingMethods
     .mutate({ $id: cartId, option_id: shippingMethodId, fetchOptions: { headers } })
     .then(data => ({ ok: true, error: null, data }))
-    .catch(error => ({ ok: false, error, data: null }));
+    .catch(error => ({
+      ok: false,
+      error: serializeActionError(error),
+      data: null
+    }));
 
   const cartCacheTag = await getCacheTag('carts');
   revalidateTag(cartCacheTag);
@@ -869,7 +874,11 @@ export async function placeOrder(cartId?: string) {
   const res = await sdk.store.carts.$id.complete
     .mutate({ $id: id, fetchOptions: { headers } })
     .then(data => ({ ok: true, error: null, data: data as any }))
-    .catch(error => ({ ok: false, error, data: null as any }));
+    .catch(error => ({
+      ok: false,
+      error: serializeActionError(error),
+      data: null
+    }));
 
   const cartCacheTag = await getCacheTag('carts');
   revalidateTag(cartCacheTag);

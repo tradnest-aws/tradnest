@@ -112,7 +112,7 @@ const en = {
   shippingAddress: "Shipping address",
   edit: "Edit",
   save: "Save",
-  continueDelivery: "Continue to delivery",
+  continueDelivery: "Continue to payment",
   payment: "Payment",
   paymentMethod: "Payment method",
   paymentDetails: "Payment details",
@@ -385,7 +385,7 @@ const he: typeof en = {
   shippingAddress: "כתובת למשלוח",
   edit: "עריכה",
   save: "שמירה",
-  continueDelivery: "המשך למשלוח",
+  continueDelivery: "המשך לתשלום",
   payment: "תשלום",
   paymentMethod: "אמצעי תשלום",
   paymentDetails: "פרטי תשלום",
@@ -557,4 +557,5 @@ const he: typeof en = {
 
 export type StorefrontCopy = typeof en
 
-export const getCopy = (_locale: string): StorefrontCopy => he
+export const getCopy = (locale: string): StorefrontCopy =>
+  locale.toLowerCase().startsWith("en") ? en : he

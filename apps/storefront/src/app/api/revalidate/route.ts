@@ -1,4 +1,4 @@
-import { revalidateTag } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 
 export const runtime = 'nodejs';
@@ -48,6 +48,7 @@ export async function POST(request: NextRequest) {
   for (const tag of tags) {
     revalidateTag(tag);
   }
+  revalidatePath('/', 'layout');
 
   return NextResponse.json({ revalidated: true, tags });
 }

@@ -11,7 +11,8 @@
  * describes a brand-new `InventoryItem` to create and link to the offer
  * in the same workflow run. `sku` defaults to the offer's SKU, `title`
  * defaults to the resolved SKU. `required_quantity` defaults to `1` on
- * persistence.
+ * persistence. Empty `stock_levels` become 100 units at the seller or
+ * default sales-channel location.
  */
 export interface CreateOfferInventoryItemDTO {
   required_quantity?: number
