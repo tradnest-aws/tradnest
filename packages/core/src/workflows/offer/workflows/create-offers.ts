@@ -25,9 +25,14 @@ import {
   assertSingleSellerOfferStep,
   createOffersStep,
   ensureVariantPriceSetsStep,
+  linkStockLocationsToSalesChannelStep,
 } from "../steps"
 import { linkSellerInventoryItemStep } from "../../inventory-item/steps"
 import { OfferWorkflowEvents } from "../../events"
+import {
+  defaultOfferLocationLevels,
+  sellerStockLocationIdFromLink,
+} from "../utils/default-offer-stock"
 
 export type CreateOffersWorkflowInput = {
   offers: CreateOfferDTO[]
@@ -69,6 +74,42 @@ export const createOffersWorkflow: ReturnWorkflow<
       Array.from(new Set(input.offers.map((o) => o.variant_id))),
     )
 
+    const sellerIdForStock = transform({ input }, ({ input }) =>
+      input.offers[0]?.seller_id ?? "",
+    )
+
+    const { data: sellerStockLocations } = useQueryGraphStep({
+      entity: "stock_location_seller",
+      fields: ["stock_location_id", "stock_location.id"],
+      filters: { seller_id: sellerIdForStock },
+    }).config({ name: "get-seller-stock-location-for-offer-create" })
+
+    const { data: storesForStock } = useQueryGraphStep({
+      entity: "store",
+      fields: [
+        "default_sales_channel_id",
+        "default_sales_channel.stock_locations.id",
+      ],
+    }).config({ name: "get-store-sales-channel-for-offer-stock" })
+
+    const defaultStockLocationId = transform(
+      { sellerStockLocations, storesForStock },
+      ({ sellerStockLocations, storesForStock }) => {
+        const channelLocationId = (
+          storesForStock[0] as {
+            default_sales_channel?: { stock_locations?: { id?: string }[] }
+          } | undefined
+        )?.default_sales_channel?.stock_locations?.[0]?.id
+        const sellerLocationId = sellerStockLocationIdFromLink(
+          sellerStockLocations as Array<{
+            stock_location_id?: string
+            stock_location?: { id?: string }
+          }>,
+        )
+        return channelLocationId || sellerLocationId || ""
+      },
+    )
+
     const { data: variants } = useQueryGraphStep({
       entity: "product_variant",
       fields: ["id", "title", "ean", "upc", "price_set.id", "product.id"],
@@ -76,8 +117,8 @@ export const createOffersWorkflow: ReturnWorkflow<
     }).config({ name: "get-variants" })
 
     const inventoryItemsToCreate = transform(
-      { input, variants },
-      ({ input, variants }) => {
+      { input, variants, defaultStockLocationId },
+      ({ input, variants, defaultStockLocationId }) => {
         const variantTitleById = new Map(
           variants.map((v) => [v.id, v.title as string | undefined]),
         )
@@ -105,7 +146,10 @@ export const createOffersWorkflow: ReturnWorkflow<
             items.push({
               sku: item.sku,
               title: variantTitle ?? item.title ?? item.sku ?? offer.sku,
-              location_levels: item.stock_levels ?? [],
+              location_levels: defaultOfferLocationLevels(
+                defaultStockLocationId,
+                item.stock_levels,
+              ),
             })
           })
           offerSpans.push({ start, length: offer.inventory_items.length })
@@ -123,6 +167,27 @@ export const createOffersWorkflow: ReturnWorkflow<
     const createdInventoryItems = createInventoryItemsWorkflow.runAsStep({
       input: { items: itemsForCreation },
     })
+
+    linkStockLocationsToSalesChannelStep(
+      transform(
+        { inventoryItemsToCreate, storesForStock },
+        ({ inventoryItemsToCreate, storesForStock }) => ({
+          location_ids: [
+            ...new Set(
+              inventoryItemsToCreate.items.flatMap((item) =>
+                item.location_levels.map((level) => level.location_id),
+              ),
+            ),
+          ],
+          sales_channel_id:
+            (
+              storesForStock[0] as
+                | { default_sales_channel_id?: string }
+                | undefined
+            )?.default_sales_channel_id ?? "",
+        }),
+      ),
+    )
 
     const createdInventoryItemIds = transform(
       { createdInventoryItems },

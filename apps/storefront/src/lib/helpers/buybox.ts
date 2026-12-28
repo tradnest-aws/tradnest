@@ -25,14 +25,17 @@ export const getOfferCurrency = (
   offer.prices?.[0]?.currency_code ||
   fallback;
 
+export const DEFAULT_OFFER_STOCK = 100;
+
 export const getOfferStock = (offer: StoreOffer): number => {
-  if (offer.manage_inventory === false || offer.allow_backorder) {
-    return Math.max(offer.inventory_quantity ?? 1, 1);
+  if (offer.manage_inventory === true && !offer.allow_backorder) {
+    return offer.inventory_quantity ?? 0;
   }
-  if (offer.inventory_quantity == null) {
-    return 1;
+  const quantity = offer.inventory_quantity;
+  if (typeof quantity === 'number' && quantity > 0) {
+    return quantity;
   }
-  return offer.inventory_quantity;
+  return DEFAULT_OFFER_STOCK;
 };
 
 export const isPurchasable = (offer: StoreOffer): boolean =>

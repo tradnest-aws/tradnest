@@ -1,6 +1,6 @@
 /**
  * Next.js passes dynamic route params through `encodeURIComponent`.
- * Hebrew seller handles such as `מחסני-ברק` arrive as `%D7%9E...`.
+ * Hebrew seller/product handles such as `מחסני-ברק` arrive as `%D7%9E...`.
  */
 export function decodeSellerHandle(handle: string): string {
   let value = handle.trim()

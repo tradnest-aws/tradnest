@@ -6,10 +6,21 @@ type PublicOriginInput = {
   fallbackOrigin: string
 }
 
+const hostName = (host: string) => host.split(':')[0]?.toLowerCase() ?? ''
+
 const isLoopbackHost = (host: string) => {
-  const name = host.split(':')[0]?.toLowerCase() ?? ''
+  const name = hostName(host)
   return name === 'localhost' || name === '127.0.0.1' || name === '::1'
 }
+
+/** Production marketplace domain. Staging must keep links on the EC2 origin. */
+const isMarketplacePublicHost = (host: string) => {
+  const name = hostName(host)
+  return name === 'aztrade.co.il' || name.endsWith('.aztrade.co.il')
+}
+
+const isStagingSafeHost = (host: string) =>
+  !isLoopbackHost(host) && !isMarketplacePublicHost(host)
 
 export function resolvePublicOrigin({
   configuredBaseUrl,
@@ -21,7 +32,7 @@ export function resolvePublicOrigin({
   const configured = configuredBaseUrl?.trim().replace(/\/$/, '')
   if (configured) {
     try {
-      if (!isLoopbackHost(new URL(configured).host)) {
+      if (isStagingSafeHost(new URL(configured).host)) {
         return configured
       }
     } catch {
@@ -31,12 +42,12 @@ export function resolvePublicOrigin({
 
   const proto = forwardedProto?.split(',')[0]?.trim() || 'http'
   const forwarded = forwardedHost?.split(',')[0]?.trim()
-  if (forwarded && !isLoopbackHost(forwarded)) {
+  if (forwarded && isStagingSafeHost(forwarded)) {
     return `${proto}://${forwarded}`
   }
 
   const requestHost = host?.split(',')[0]?.trim()
-  if (requestHost && !isLoopbackHost(requestHost)) {
+  if (requestHost && isStagingSafeHost(requestHost)) {
     return `${proto}://${requestHost}`
   }
 

@@ -9,6 +9,7 @@ import LocalizedClientLink from "@/components/molecules/LocalizedLink/LocalizedL
 import { RequestQuoteModal } from "@/components/organisms/RequestQuoteModal/RequestQuoteModal"
 import { useCartContext, useSession } from "@/components/providers"
 import { getOfferAmount, getOfferCurrency, getOfferStock, type StoreOffer } from "@/lib/helpers/buybox"
+import { storefrontMediaSrc } from "@/lib/helpers/media-src"
 import { convertToLocale } from "@/lib/helpers/money"
 import { cn } from "@/lib/utils"
 import { useCopy } from "@/lib/i18n/useCopy"
@@ -93,7 +94,7 @@ export const OfferCard = ({
             <Image
               priority
               fetchPriority="high"
-              src={product?.thumbnail ? decodeURIComponent(product.thumbnail) : "/images/placeholder.svg"}
+              src={storefrontMediaSrc(product?.thumbnail)}
               alt={t.productImageAlt(productName)}
               width={100}
               height={100}

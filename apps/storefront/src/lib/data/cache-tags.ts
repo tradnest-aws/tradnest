@@ -21,14 +21,14 @@ export const CACHE_TAGS = {
 } as const;
 
 /**
- * Heavy, indefinite caching: `revalidate: false` caches the fetch forever, with
- * the ONLY invalidation path being a `revalidateTag` on one of these tags
- * (pushed from the backend webhook). No time-based revalidation.
+ * Catalog fetch cache. Tags still let the backend webhook bust entries
+ * immediately; the TTL is a fallback so new products/offers show even when
+ * STOREFRONT_REVALIDATE_URL is not set (staging).
  */
 export const getGlobalCacheOptions = (
   base: string,
   scoped?: string
-): { revalidate: false; tags: string[] } => {
+): { revalidate: number; tags: string[] } => {
   const tags = scoped ? [base, scoped] : [base];
-  return { revalidate: false, tags };
+  return { revalidate: 30, tags };
 };

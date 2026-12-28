@@ -4,11 +4,13 @@ export const Modal = ({
   children,
   heading,
   onClose,
+  footer,
   "data-testid": dataTestId,
 }: {
   children: React.ReactNode
   heading: string
   onClose: () => void
+  footer?: React.ReactNode
   "data-testid"?: string
 }) => {
   return (
@@ -20,17 +22,20 @@ export const Modal = ({
       data-testid={dataTestId ?? 'modal'}
     >
       <div
-        className="bg-tertiary/60 w-full h-full absolute backdrop-blur-sm"
+        className="absolute h-full w-full bg-black/50"
         onClick={onClose}
       />
-      <div className="absolute bg-primary z-20 my-20 py-5 rounded-sm max-w-[600px] w-full max-h-[80vh] overflow-y-auto shadow-lg">
-        <div className="uppercase flex justify-between items-center heading-md border-b px-4 pb-5">
+      <div className="absolute left-1/2 z-20 my-20 flex w-full max-h-[80vh] max-w-[600px] -translate-x-1/2 flex-col overflow-hidden rounded-sm bg-white shadow-lg">
+        <div className="flex shrink-0 items-center justify-between border-b px-4 py-5 heading-md uppercase">
           {heading}
           <div onClick={onClose} className="cursor-pointer">
             <CloseIcon size={20} />
           </div>
         </div>
-        <div className="pt-5">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto pt-5">{children}</div>
+        {footer ? (
+          <div className="shrink-0 border-t bg-white">{footer}</div>
+        ) : null}
       </div>
     </div>
   )

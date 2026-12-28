@@ -6,7 +6,7 @@ set -euo pipefail
 
 ROOT="${TRADNEST_DEPLOY_DIR:-/opt/tradnest}"
 API="$ROOT/apps/api"
-export PATH="/usr/local/bin:/root/.bun/bin:/home/ubuntu/.bun/bin:/usr/bin:/bin:${PATH}"
+export PATH="/usr/local/bin:/root/.bun/bin:/home/ubuntu/.bun/bin:/home/ec2-user/.bun/bin:/usr/bin:/bin:${PATH}"
 
 if ! command -v bun >/dev/null; then
   echo "bun not on PATH" >&2
@@ -36,4 +36,4 @@ fi
 
 echo "No $ADMIN_INDEX — starting medusa develop (NODE_ENV=development)"
 export NODE_ENV=development
-exec bun x medusa develop
+exec bun --bun x medusa develop

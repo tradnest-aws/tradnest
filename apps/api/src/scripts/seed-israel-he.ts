@@ -39,8 +39,11 @@ import {
 import {
   ISRAEL_COUNTRY,
   ISRAEL_CURRENCY,
+  findMissingIsraelCategories,
+  isDuplicateCategoryError,
   israelCategories,
   israelProducts,
+  israelSellerEmailByCategory,
   israelSellers,
 } from "./seed-israel-catalog"
 
@@ -154,32 +157,82 @@ export default async function seedIsraelHebrew({
     })
   }
 
-  const existingCats = await productModule.listProductCategories(
-    {},
-    { take: 500 }
-  )
-  const catByName = new Map(existingCats.map((category) => [category.name, category]))
-  const catByHandle = new Map(
-    existingCats.map((category) => [category.handle, category])
-  )
-  const missing = israelCategories.filter((category) => {
-    return !catByName.has(category.name) && !catByHandle.has(category.handle)
-  })
-  if (missing.length) {
-    const { result } = await createProductCategoriesWorkflow(container).run({
-      input: {
-        product_categories: missing.map((category, rank) => ({
-          name: category.name,
-          handle: category.handle,
-          is_active: true,
-          rank,
-        })),
-      },
-    })
-    result.forEach((category) => {
-      catByName.set(category.name, category)
+  type SeededCategory = {
+    id: string
+    name: string
+    handle?: string | null
+    metadata?: Record<string, unknown> | null
+  }
+  const catByName = new Map<string, SeededCategory>()
+  const catByHandle = new Map<string, SeededCategory>()
+  const rememberCategory = (category: SeededCategory) => {
+    catByName.set(category.name, category)
+    if (category.handle) {
       catByHandle.set(category.handle, category)
-    })
+    }
+  }
+
+  const { data: existingCatRows } = await query.graph({
+    entity: "product_category",
+    fields: ["id", "name", "handle", "metadata"],
+    pagination: { take: 1000, skip: 0 },
+  })
+  for (const category of existingCatRows as SeededCategory[]) {
+    rememberCategory(category)
+  }
+  const listedCats = await productModule.listProductCategories(
+    {},
+    { take: 1000 }
+  )
+  for (const category of listedCats) {
+    rememberCategory(category)
+  }
+
+  const missing = findMissingIsraelCategories(israelCategories, [
+    ...catByName.values(),
+    ...catByHandle.values(),
+  ])
+  for (const [rank, category] of missing.entries()) {
+    try {
+      const { result } = await createProductCategoriesWorkflow(container).run({
+        input: {
+          product_categories: [
+            {
+              name: category.name,
+              handle: category.handle,
+              is_active: true,
+              rank,
+            },
+          ],
+        },
+      })
+      if (result[0]) {
+        rememberCategory(result[0])
+      }
+    } catch (error) {
+      if (!isDuplicateCategoryError(error)) {
+        throw error
+      }
+      logger.info(
+        `Category handle "${category.handle}" already exists, reusing.`
+      )
+      const reused = await productModule.listProductCategories(
+        { handle: category.handle },
+        { take: 1, withDeleted: true }
+      )
+      if (reused[0]) {
+        rememberCategory(reused[0])
+        continue
+      }
+      const { data: graphReuse } = await query.graph({
+        entity: "product_category",
+        fields: ["id", "name", "handle", "metadata"],
+        filters: { handle: category.handle },
+      })
+      if (graphReuse[0]) {
+        rememberCategory(graphReuse[0] as SeededCategory)
+      }
+    }
   }
   const resolveCategory = (name: string) => {
     const meta = israelCategories.find((category) => category.name === name)
@@ -476,54 +529,82 @@ export default async function seedIsraelHebrew({
 
   if (productsToCreate.length) {
     const products: CreateProductDTO[] = productsToCreate.map((item) => {
-    const sku = item.handle.toUpperCase().replace(/-/g, "")
-    const image = {
-      url: item.imageUrl,
-    }
-    const category = resolveCategory(item.category)
-    if (!category) {
-      throw new Error(`Missing category ${item.category}`)
-    }
-    return {
-      title: item.title,
-      category_ids: [category.id],
-      description: item.description,
-      handle: item.handle,
-      status: ProductStatus.PUBLISHED,
-      thumbnail: image.url,
-      images: [image],
-      variants: [
-        {
-          title: "יחידה",
-          sku: `${sku}-U`,
-        },
-      ],
-    }
-  })
+      const sku = item.handle.toUpperCase().replace(/-/g, "")
+      const image = {
+        url: item.imageUrl,
+      }
+      const category = resolveCategory(item.category)
+      if (!category) {
+        throw new Error(`Missing category ${item.category}`)
+      }
+      return {
+        title: item.title,
+        category_ids: [category.id],
+        description: item.description,
+        handle: item.handle,
+        status: ProductStatus.PUBLISHED,
+        thumbnail: image.url,
+        images: [image],
+        variants: [
+          {
+            title: "יחידה",
+            sku: `${sku}-U`,
+          },
+        ],
+      }
+    })
 
-  await createProductsWorkflow(container).run({
-    input: {
-      created_by: sellers[0].memberId,
-      products,
-    },
-  })
+    await createProductsWorkflow(container).run({
+      input: {
+        created_by: sellers[0].memberId,
+        products,
+      },
+    })
+    logger.info(`Created ${products.length} catalog products`)
+  }
 
-  const priceByHandle = new Map(
-    israelProducts.map((item) => [item.handle, item.priceIls])
+  const sellerByEmail = new Map(
+    israelSellers.map((config, index) => [config.email, sellers[index]])
   )
-  const { data: seededProducts } = await query.graph({
+  const metaByHandle = new Map(
+    israelProducts.map((item) => [item.handle, item])
+  )
+  const { data: catalogForOffers } = await query.graph({
     entity: "product",
     fields: ["id", "handle", "variants.id", "variants.sku"],
     filters: {
-      handle: productsToCreate.map((item) => item.handle),
+      handle: israelProducts.map((item) => item.handle),
     },
   })
+  const { data: existingOffers } = await query.graph({
+    entity: "offer",
+    fields: ["variant_id", "seller_id"],
+    pagination: { take: 2000, skip: 0 },
+  })
+  const offeredKeys = new Set(
+    (existingOffers as { variant_id: string; seller_id: string }[]).map(
+      (offer) => `${offer.seller_id}:${offer.variant_id}`
+    )
+  )
 
   const offers: CreateOfferDTO[] = []
-  for (const [productIndex, product] of seededProducts.entries()) {
-    const basePrice = priceByHandle.get(product.handle) ?? 50
-    const seller = sellers[productIndex % sellers.length]
-    for (const variant of product.variants as { id: string; sku: string | null }[]) {
+  for (const product of catalogForOffers as {
+    handle: string
+    variants: { id: string; sku: string | null }[]
+  }[]) {
+    const meta = metaByHandle.get(product.handle)
+    if (!meta) {
+      continue
+    }
+    const sellerEmail = israelSellerEmailByCategory[meta.category]
+    const seller = sellerEmail ? sellerByEmail.get(sellerEmail) : undefined
+    if (!seller) {
+      throw new Error(`No seeded seller for category ${meta.category}`)
+    }
+    for (const variant of product.variants) {
+      if (offeredKeys.has(`${seller.id}:${variant.id}`)) {
+        continue
+      }
       const sku = `HE-${seller.id.slice(-4)}-${variant.sku}`
       offers.push({
         seller_id: seller.id,
@@ -542,18 +623,27 @@ export default async function seedIsraelHebrew({
             ],
           },
         ],
-        prices: [{ amount: basePrice, currency_code: ISRAEL_CURRENCY }],
+        prices: [{ amount: meta.priceIls, currency_code: ISRAEL_CURRENCY }],
       })
     }
   }
 
-  await createOffersWorkflow(container).run({ input: { offers } })
-    logger.info(
-      `Seeded ${sellers.length} Hebrew sellers, ${products.length} products, ${offers.length} offers. Region Israel / ILS only.`
-    )
-  } else {
-    logger.info("All Hebrew catalog handles already exist.")
+  if (offers.length) {
+    const offersBySeller = new Map<string, CreateOfferDTO[]>()
+    for (const offer of offers) {
+      const batch = offersBySeller.get(offer.seller_id) ?? []
+      batch.push(offer)
+      offersBySeller.set(offer.seller_id, batch)
+    }
+    for (const sellerOffers of offersBySeller.values()) {
+      await createOffersWorkflow(container).run({
+        input: { offers: sellerOffers },
+      })
+    }
   }
+  logger.info(
+    `Seeded ${sellers.length} Hebrew sellers, ${israelProducts.length} products, ${offers.length} new offers. Region Israel / ILS only.`
+  )
 
   const photoByHandle = new Map(
     israelProducts.map((item) => [item.handle, item.imageUrl])

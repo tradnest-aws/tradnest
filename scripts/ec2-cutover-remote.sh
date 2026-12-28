@@ -9,9 +9,16 @@ API_PORT="${TRADNEST_API_PORT:-9000}"
 STORE_PORT="${TRADNEST_STORE_PORT:-3000}"
 VENDOR_PORT="${TRADNEST_VENDOR_PORT:-7001}"
 ADMIN_PORT="${TRADNEST_MARKET_ADMIN_PORT:-7002}"
-export PATH="/usr/local/bin:/root/.bun/bin:/home/ubuntu/.bun/bin:${PATH}"
+export PATH="/usr/local/bin:/root/.bun/bin:/home/ubuntu/.bun/bin:/home/ec2-user/.bun/bin:${PATH}"
 
 log() { echo "[cutover $(date +'%H:%M:%S')] $*" >&2; }
+
+# The medusa bin has a Node shebang. Node loads medusa-config.ts as CJS and
+# throws "Cannot use import statement with CommonJS-only features" because the
+# file uses ESM import plus module.exports. bun --bun ignores the shebang.
+medusa_cli() {
+  ( cd "$DEPLOY_DIR/apps/api" && NODE_ENV=development bun --bun x medusa "$@" )
+}
 
 if [[ "$(id -u)" -ne 0 ]]; then
   echo "Run as root (sudo)" >&2
@@ -81,14 +88,172 @@ ensure_http_session_cookies() {
   bash "$DEPLOY_DIR/scripts/patch-medusa-admin-jwt.sh" "$DEPLOY_DIR" || true
 }
 
-ensure_platform_admin() {
-  log "Ensure platform admin rafat@tradnest.il"
+ensure_one_platform_admin() {
+  local email="$1"
+  local first="$2"
+  local last="$3"
+  local pass="${TRADNEST_ADMIN_PASSWORD:-supersecret}"
+  log "Ensure platform superadmin $email"
   (
     cd "$DEPLOY_DIR/apps/api" && \
-    TRADNEST_ADMIN_EMAIL=rafat@tradnest.il \
-    TRADNEST_ADMIN_PASSWORD=supersecret \
-    bunx medusa exec ./src/scripts/ensure-admin-user.ts
+    TRADNEST_ADMIN_EMAIL="$email" \
+    TRADNEST_ADMIN_PASSWORD="$pass" \
+    TRADNEST_ADMIN_FIRST_NAME="$first" \
+    TRADNEST_ADMIN_LAST_NAME="$last" \
+    NODE_ENV=development bun --bun x medusa exec ./src/scripts/ensure-admin-user.ts
   )
+}
+
+ensure_platform_admin() {
+  ensure_one_platform_admin superadmin@aztrade.il Super Admin
+  ensure_one_platform_admin rafat@tradnest.il Rafat Tradnest
+}
+
+# Storefront catalog and offer prices need a Medusa region (country il).
+# Without it, GET /store/offers?fields=+calculated_price fails and home listings stay empty.
+ensure_israel_region() {
+  local email="${TRADNEST_ADMIN_EMAIL:-superadmin@aztrade.il}"
+  local pass="${TRADNEST_ADMIN_PASSWORD:-supersecret}"
+  local token body
+  log "Ensure Israel region (il / ils) for storefront pricing"
+  token="$(curl -sS -X POST "http://127.0.0.1:${API_PORT}/auth/user/emailpass" \
+    -H 'content-type: application/json' \
+    -d "{\"email\":\"${email}\",\"password\":\"${pass}\"}" \
+    | python3 -c 'import json,sys; print(json.load(sys.stdin).get("token",""))' 2>/dev/null || true)"
+  if [[ -z "$token" ]]; then
+    log "WARN: could not mint admin JWT — skip Israel region"
+    return 0
+  fi
+  body="$(mktemp)"
+  curl -sS -o "$body" -H "authorization: Bearer ${token}" \
+    "http://127.0.0.1:${API_PORT}/admin/regions" || true
+  if python3 - "$body" <<'PY'
+import json, sys
+try:
+    data = json.loads(open(sys.argv[1]).read())
+except json.JSONDecodeError:
+    raise SystemExit(1)
+for region in data.get("regions") or []:
+    for country in region.get("countries") or []:
+        if isinstance(country, dict) and str(country.get("iso_2") or "").lower() == "il":
+            print(f"Israel region already present {region.get('id')}")
+            raise SystemExit(0)
+raise SystemExit(1)
+PY
+  then
+    rm -f "$body"
+    return 0
+  fi
+  curl -sS -o "$body" -X POST "http://127.0.0.1:${API_PORT}/admin/regions" \
+    -H "authorization: Bearer ${token}" \
+    -H 'content-type: application/json' \
+    -d '{"name":"Israel","currency_code":"ils","countries":["il"],"payment_providers":["pp_system_default"]}'
+  python3 - "$body" <<'PY'
+import json, sys
+raw = open(sys.argv[1]).read()
+try:
+    data = json.loads(raw)
+except json.JSONDecodeError:
+    print(f"POST /admin/regions failed {raw[:400]}", file=sys.stderr)
+    raise SystemExit(0)
+if "region" not in data:
+    print(f"POST /admin/regions {data}", file=sys.stderr)
+    raise SystemExit(0)
+print(f"Created Israel region {data['region'].get('id')}")
+PY
+  rm -f "$body"
+}
+
+ensure_published_products_on_default_channel() {
+  local email="${TRADNEST_ADMIN_EMAIL:-superadmin@aztrade.il}"
+  local pass="${TRADNEST_ADMIN_PASSWORD:-supersecret}"
+  local token body
+  log "Link published products to the default sales channel"
+  token="$(curl -sS -X POST "http://127.0.0.1:${API_PORT}/auth/user/emailpass" \
+    -H 'content-type: application/json' \
+    -d "{\"email\":\"${email}\",\"password\":\"${pass}\"}" \
+    | python3 -c 'import json,sys; print(json.load(sys.stdin).get("token",""))' 2>/dev/null || true)"
+  if [[ -z "$token" ]]; then
+    log "WARN: could not mint admin JWT — skip sales-channel link"
+    return 0
+  fi
+  body="$(mktemp)"
+  curl -sS -o "$body" -H "authorization: Bearer ${token}" \
+    "http://127.0.0.1:${API_PORT}/admin/stores?fields=*default_sales_channel"
+  local sc
+  sc="$(python3 - "$body" <<'PY'
+import json, sys
+data = json.loads(open(sys.argv[1]).read())
+stores = data.get("stores") or []
+if not stores:
+    raise SystemExit(1)
+store = stores[0]
+print(store.get("default_sales_channel_id") or "")
+PY
+)" || sc=""
+  if [[ -z "$sc" ]]; then
+    log "WARN: no default sales channel — skip product link"
+    rm -f "$body"
+    return 0
+  fi
+  curl -sS -o "$body" -H "authorization: Bearer ${token}" \
+    "http://127.0.0.1:${API_PORT}/admin/products?limit=200&status[]=published&fields=id"
+  python3 - "$body" "$token" "$sc" "${API_PORT}" <<'PY'
+import json, sys, urllib.request
+products_path, token, sc, port = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+data = json.loads(open(products_path).read())
+ids = [p.get("id") for p in (data.get("products") or []) if p.get("id")]
+if not ids:
+    print("No published products to link")
+    raise SystemExit(0)
+req = urllib.request.Request(
+    f"http://127.0.0.1:{port}/admin/sales-channels/{sc}/products",
+    data=json.dumps({"add": ids}).encode(),
+    headers={
+        "authorization": f"Bearer {token}",
+        "content-type": "application/json",
+    },
+    method="POST",
+)
+with urllib.request.urlopen(req, timeout=60) as resp:
+    resp.read()
+print(f"Linked {len(ids)} published products to {sc}")
+PY
+  rm -f "$body"
+}
+
+bust_storefront_catalog_cache() {
+  log "Drop Next.js data cache so new offers appear without a webhook"
+  rm -rf "$DEPLOY_DIR/apps/storefront/.next/cache"
+  systemctl restart tradnest-storefront 2>/dev/null || true
+}
+
+ensure_storefront_revalidate() {
+  local api_env="$DEPLOY_DIR/apps/api/.env"
+  local store_env="$DEPLOY_DIR/apps/storefront/.env"
+  local secret
+  touch "$api_env" "$store_env"
+  secret="$(grep -E '^STOREFRONT_REVALIDATE_SECRET=' "$api_env" | cut -d= -f2- || true)"
+  if [[ -z "$secret" ]]; then
+    secret="$(grep -E '^REVALIDATE_SECRET=' "$store_env" | cut -d= -f2- || true)"
+  fi
+  if [[ -z "$secret" ]]; then
+    secret="supersecret"
+  fi
+  log "Point offer/product events at storefront /api/revalidate"
+  upsert "$api_env" STOREFRONT_REVALIDATE_URL "http://127.0.0.1:${STORE_PORT}/api/revalidate"
+  upsert "$api_env" STOREFRONT_REVALIDATE_SECRET "$secret"
+  upsert "$store_env" REVALIDATE_SECRET "$secret"
+}
+
+ensure_default_offer_stock() {
+  log "Set offer inventory to 100 where stock was never configured"
+  medusa_cli exec ./src/scripts/ensure-default-offer-stock.ts
+}
+
+ensure_default_seller_shipping() {
+  log "Create a default Israel shipping option for sellers that have none"
+  medusa_cli exec ./src/scripts/ensure-default-seller-shipping.ts
 }
 
 ensure_product_id_columns() {
@@ -372,7 +537,7 @@ publishable_key_works() {
 create_publishable_key() {
   local out key
   log "Creating a new publishable API key via Medusa (DB token is hashed; only create returns pk_)"
-  out="$(cd "$DEPLOY_DIR/apps/api" && bunx medusa exec ./src/scripts/ensure-publishable-key.ts 2>&1)" || {
+  out="$(cd "$DEPLOY_DIR/apps/api" && NODE_ENV=development bun --bun x medusa exec ./src/scripts/ensure-publishable-key.ts 2>&1)" || {
     echo "$out" >&2
     return 1
   }
@@ -405,6 +570,119 @@ ensure_storefront_publishable_key() {
   upsert "$DEPLOY_DIR/apps/storefront/.env" NEXT_PUBLIC_VENDOR_URL "${PUBLIC_ORIGIN}/seller/"
 }
 
+ensure_host_stack() {
+  log "Installing git, nginx, Postgres, Redis"
+  if command -v dnf >/dev/null 2>&1; then
+    # AL2023 ships curl-minimal; do not install curl.
+    dnf install -y git tar gzip python3 nginx
+    dnf install -y postgresql15 postgresql15-server postgresql15-contrib || \
+      dnf install -y postgresql15 postgresql15-server || \
+      dnf install -y postgresql postgresql-server
+    dnf install -y redis6 || dnf install -y redis
+    if [[ "$(getenforce 2>/dev/null || echo Disabled)" == "Enforcing" ]]; then
+      setsebool -P httpd_can_network_connect 1 || true
+    fi
+    if [[ ! -s /var/lib/pgsql/data/PG_VERSION && ! -s /var/lib/pgsql/15/data/PG_VERSION ]]; then
+      postgresql-setup --initdb 2>/dev/null || \
+        /usr/bin/postgresql-setup --initdb 2>/dev/null || true
+    fi
+    systemctl enable --now postgresql 2>/dev/null || \
+      systemctl enable --now postgresql-15 2>/dev/null || true
+    systemctl enable --now redis6 2>/dev/null || \
+      systemctl enable --now redis 2>/dev/null || true
+    systemctl enable nginx >/dev/null 2>&1 || true
+    if ! command -v bun >/dev/null 2>&1; then
+      log "Installing bun"
+      curl -fsSL https://bun.sh/install | bash
+      export PATH="/root/.bun/bin:${PATH}"
+      ln -sfn /root/.bun/bin/bun /usr/local/bin/bun
+    fi
+  elif command -v apt-get >/dev/null 2>&1; then
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update -y
+    apt-get install -y git curl ca-certificates nginx postgresql redis-server python3
+    systemctl enable --now postgresql >/dev/null 2>&1 || true
+    systemctl enable --now redis-server >/dev/null 2>&1 || true
+    systemctl enable nginx >/dev/null 2>&1 || true
+  else
+    echo "Need dnf or apt-get to bootstrap the host" >&2
+    exit 1
+  fi
+}
+
+ensure_postgres_password_auth() {
+  local hba result
+  for hba in /var/lib/pgsql/data/pg_hba.conf /var/lib/pgsql/15/data/pg_hba.conf; do
+    [[ -f "$hba" ]] || continue
+    result="$(python3 - "$hba" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+lines = path.read_text().splitlines()
+out = []
+changed = False
+for line in lines:
+    stripped = line.strip()
+    if stripped.startswith("#") or not stripped:
+        out.append(line)
+        continue
+    parts = stripped.split()
+    if (
+        len(parts) >= 5
+        and parts[0] in ("host", "hostssl", "hostnossl")
+        and parts[4] in ("ident", "peer", "trust")
+        and ("127.0.0.1" in parts[3] or parts[3] in ("::1/128", "::1"))
+    ):
+        parts[4] = "scram-sha-256"
+        out.append(" ".join(parts))
+        changed = True
+        continue
+    out.append(line)
+text = "\n".join(out) + "\n"
+if "127.0.0.1/32" not in text:
+    text += "host all all 127.0.0.1/32 scram-sha-256\n"
+    changed = True
+if changed:
+    path.write_text(text)
+    print("changed")
+else:
+    print("ok")
+PY
+)"
+    if [[ "$result" == "changed" ]]; then
+      log "Updated $hba to scram-sha-256 for 127.0.0.1"
+      systemctl reload postgresql 2>/dev/null || systemctl reload postgresql-15 2>/dev/null || \
+        systemctl restart postgresql 2>/dev/null || systemctl restart postgresql-15 2>/dev/null || true
+    fi
+  done
+}
+
+ensure_local_database() {
+  local api_env="$DEPLOY_DIR/apps/api/.env"
+  mkdir -p "$(dirname "$api_env")"
+  touch "$api_env"
+  if ! command -v psql >/dev/null 2>&1; then
+    echo "psql is not installed; cannot bootstrap DATABASE_URL" >&2
+    return 1
+  fi
+  log "Ensuring local Postgres role/database tradnest and password auth on 127.0.0.1"
+  sudo -u postgres psql -tAc "SELECT 1 FROM pg_roles WHERE rolname='tradnest'" | grep -q 1 || \
+    sudo -u postgres psql -v ON_ERROR_STOP=1 -c "CREATE USER tradnest WITH PASSWORD 'tradnest' SUPERUSER CREATEDB;"
+  sudo -u postgres psql -v ON_ERROR_STOP=1 -c "ALTER USER tradnest WITH PASSWORD 'tradnest';"
+  sudo -u postgres psql -tAc "SELECT 1 FROM pg_database WHERE datname='tradnest'" | grep -q 1 || \
+    sudo -u postgres createdb -O tradnest tradnest
+  ensure_postgres_password_auth
+  if ! grep -qE '^DATABASE_URL=.+' "$api_env"; then
+    upsert "$api_env" DATABASE_URL "postgres://tradnest:tradnest@127.0.0.1:5432/tradnest"
+  fi
+  if ! PGPASSWORD=tradnest psql -h 127.0.0.1 -U tradnest -d tradnest -c 'SELECT 1' >/dev/null 2>&1; then
+    echo "Postgres still rejects tradnest@127.0.0.1 after pg_hba update" >&2
+    grep -nE '127\.0\.0\.1|::1' /var/lib/pgsql/data/pg_hba.conf /var/lib/pgsql/15/data/pg_hba.conf 2>/dev/null || true
+    return 1
+  fi
+}
+
 install_nginx_vhost() {
   log "Backing up nginx and installing Tradnest vhost (only enabled site on :80)"
   BACKUP="/etc/nginx/tradnest-backup-$(date +%Y%m%d%H%M%S)"
@@ -412,7 +690,17 @@ install_nginx_vhost() {
   cp -a /etc/nginx/sites-enabled "$BACKUP/" 2>/dev/null || true
   cp -a /etc/nginx/conf.d "$BACKUP/" 2>/dev/null || true
 
-  cat >/etc/nginx/sites-available/tradnest <<NGINX
+  local vhost
+  vhost="$(mktemp)"
+  cat >"$vhost" <<NGINX
+# Staging is the EC2 origin. Production marketplace host must not stay in the URL bar.
+server {
+  listen 80;
+  listen [::]:80;
+  server_name aztrade.co.il www.aztrade.co.il;
+  return 301 $PUBLIC_ORIGIN\$request_uri;
+}
+
 server {
   listen 80 default_server;
   listen [::]:80 default_server;
@@ -544,13 +832,20 @@ server {
 }
 NGINX
 
-  # Duplicate default_server comes from the previous b2b-starter site still
-  # enabled next to tradnest. Clear sites-enabled, then enable only Tradnest.
-  find /etc/nginx/sites-enabled -mindepth 1 -delete
-  ln -sfn /etc/nginx/sites-available/tradnest /etc/nginx/sites-enabled/tradnest
+  if [[ -d /etc/nginx/sites-available ]]; then
+    mkdir -p /etc/nginx/sites-available /etc/nginx/sites-enabled
+    cp "$vhost" /etc/nginx/sites-available/tradnest
+    find /etc/nginx/sites-enabled -mindepth 1 -delete
+    ln -sfn /etc/nginx/sites-available/tradnest /etc/nginx/sites-enabled/tradnest
+  else
+    mkdir -p /etc/nginx/conf.d
+    cp "$vhost" /etc/nginx/conf.d/tradnest.conf
+  fi
+  rm -f "$vhost"
 
   shopt -s nullglob
   for f in /etc/nginx/conf.d/*.conf; do
+    [[ "$(basename "$f")" == "tradnest.conf" ]] && continue
     if grep -Eq 'listen[[:space:]]+\[?::\]?:?80.*default_server|listen[[:space:]]+80.*default_server' "$f"; then
       log "Disabling $f (also default_server on :80)"
       mv "$f" "${f}.tradnest-disabled"
@@ -559,12 +854,18 @@ NGINX
   shopt -u nullglob
 
   if nginx -t; then
-    systemctl reload nginx
+    if systemctl is-active --quiet nginx; then
+      systemctl reload nginx
+    else
+      systemctl start nginx
+    fi
     log "nginx reloaded"
   else
     log "nginx -t failed — restoring $BACKUP"
-    find /etc/nginx/sites-enabled -mindepth 1 -delete
-    cp -a "$BACKUP/sites-enabled/." /etc/nginx/sites-enabled/ 2>/dev/null || true
+    if [[ -d /etc/nginx/sites-enabled ]]; then
+      find /etc/nginx/sites-enabled -mindepth 1 -delete
+      cp -a "$BACKUP/sites-enabled/." /etc/nginx/sites-enabled/ 2>/dev/null || true
+    fi
     for f in /etc/nginx/conf.d/*.tradnest-disabled; do
       [[ -f "$f" ]] || continue
       mv "$f" "${f%.tradnest-disabled}"
@@ -576,7 +877,7 @@ NGINX
 
 resolve_bun_bin() {
   local cand
-  for cand in /root/.bun/bin/bun /home/ubuntu/.bun/bin/bun /usr/local/bin/bun "$(command -v bun 2>/dev/null || true)"; do
+  for cand in /root/.bun/bin/bun /home/ubuntu/.bun/bin/bun /home/ec2-user/.bun/bin/bun /usr/local/bin/bun "$(command -v bun 2>/dev/null || true)"; do
     [[ -n "$cand" ]] || continue
     [[ -x "$cand" && ! -d "$cand" ]] || continue
     if [[ -L "$cand" && ! -e "$cand" ]]; then
@@ -602,15 +903,15 @@ write_api_unit() {
   cat >/etc/systemd/system/tradnest-api.service <<EOF
 [Unit]
 Description=Tradnest Medusa API
-After=network.target postgresql.service redis-server.service redis.service
-Wants=postgresql.service
+After=network.target postgresql.service postgresql-15.service redis-server.service redis.service redis6.service
+Wants=postgresql.service postgresql-15.service
 StartLimitIntervalSec=0
 
 [Service]
 Type=simple
 WorkingDirectory=$DEPLOY_DIR/apps/api
 EnvironmentFile=$api_env
-Environment=PATH=/usr/local/bin:/root/.bun/bin:/home/ubuntu/.bun/bin:/usr/bin:/bin
+Environment=PATH=/usr/local/bin:/root/.bun/bin:/home/ubuntu/.bun/bin:/home/ec2-user/.bun/bin:/usr/bin:/bin
 Environment=TRADNEST_DEPLOY_DIR=$DEPLOY_DIR
 ExecStartPre=/bin/bash $DEPLOY_DIR/scripts/patch-medusa-session-cookie.sh $DEPLOY_DIR
 ExecStartPre=/bin/bash $DEPLOY_DIR/scripts/patch-medusa-admin-jwt.sh $DEPLOY_DIR
@@ -691,7 +992,7 @@ WorkingDirectory=$DEPLOY_DIR/apps/storefront
 EnvironmentFile=-$DEPLOY_DIR/apps/storefront/.env
 Environment=NODE_ENV=production
 Environment=PORT=$STORE_PORT
-Environment=PATH=/usr/local/bin:/root/.bun/bin:/home/ubuntu/.bun/bin:/usr/bin:/bin
+Environment=PATH=/usr/local/bin:/root/.bun/bin:/home/ubuntu/.bun/bin:/home/ec2-user/.bun/bin:/usr/bin:/bin
 ExecStart=$bun_bin x next start -H 127.0.0.1 -p $STORE_PORT
 Restart=on-failure
 RestartSec=5
@@ -703,6 +1004,7 @@ WantedBy=multi-user.target
 EOF
   systemctl daemon-reload
   systemctl enable tradnest-storefront >/dev/null
+  rm -rf "$DEPLOY_DIR/apps/storefront/.next/cache"
   systemctl restart tradnest-storefront
 }
 
@@ -753,7 +1055,7 @@ After=network.target tradnest-api.service
 Type=simple
 WorkingDirectory=$DEPLOY_DIR/apps/admin
 Environment=NODE_ENV=production
-Environment=PATH=/usr/local/bin:/root/.bun/bin:/home/ubuntu/.bun/bin:/usr/bin:/bin
+Environment=PATH=/usr/local/bin:/root/.bun/bin:/home/ubuntu/.bun/bin:/home/ec2-user/.bun/bin:/usr/bin:/bin
 ExecStart=$bun_bin x vite preview --host 127.0.0.1 --port $ADMIN_PORT --strictPort
 Restart=on-failure
 RestartSec=5
@@ -791,7 +1093,7 @@ After=network.target tradnest-api.service
 Type=simple
 WorkingDirectory=$DEPLOY_DIR/apps/vendor
 Environment=NODE_ENV=production
-Environment=PATH=/usr/local/bin:/root/.bun/bin:/home/ubuntu/.bun/bin:/usr/bin:/bin
+Environment=PATH=/usr/local/bin:/root/.bun/bin:/home/ubuntu/.bun/bin:/home/ec2-user/.bun/bin:/usr/bin:/bin
 ExecStart=$bun_bin x vite preview --host 127.0.0.1 --port $VENDOR_PORT --strictPort
 Restart=on-failure
 RestartSec=5
@@ -863,17 +1165,22 @@ health_check() {
   verify_admin_app
   verify_admin_products
   log "Cutover complete"
-  echo "API:        $PUBLIC_ORIGIN/health"
-  echo "Storefront: $PUBLIC_ORIGIN/"
-  echo "Admin:      $PUBLIC_ORIGIN/app"
-  echo "Stores:     $PUBLIC_ORIGIN/dashboard/"
-  echo "Vendor:     $PUBLIC_ORIGIN/seller/"
+  echo "API:            $PUBLIC_ORIGIN/health"
+  echo "Storefront:     $PUBLIC_ORIGIN/"
+  echo "Admin:          $PUBLIC_ORIGIN/app"
+  echo "Stores:         $PUBLIC_ORIGIN/dashboard/"
+  echo "Vendor:         $PUBLIC_ORIGIN/seller/"
+  echo "Superadmin:     superadmin@aztrade.il"
+  echo "Password:       ${TRADNEST_ADMIN_PASSWORD:-supersecret}"
+  echo "Also:           rafat@tradnest.il / ${TRADNEST_ADMIN_PASSWORD:-supersecret}"
   echo "HEAD: $(git -C "$DEPLOY_DIR" rev-parse --short HEAD)"
 }
 
 ORIGIN_HOST="${PUBLIC_ORIGIN#http://}"
 ORIGIN_HOST="${ORIGIN_HOST#https://}"
 ORIGIN_HOST="${ORIGIN_HOST%/}"
+
+ensure_host_stack
 
 if [[ "${TRADNEST_STEP:-}" == "api" ]]; then
   log "API+nginx only (no storefront rebuild)"
@@ -900,10 +1207,15 @@ if [[ "${TRADNEST_STEP:-}" == "nginx" ]]; then
   build_mercur_core
   build_admin_dashboard
   ensure_http_session_cookies
+  ensure_storefront_revalidate
   write_api_unit
   start_tradnest_api
   wait_for_api_health
   ensure_platform_admin
+  ensure_israel_region
+  ensure_published_products_on_default_channel
+  ensure_default_offer_stock
+  ensure_default_seller_shipping
   ensure_storefront_publishable_key
   build_vendor_spa
   write_vendor_unit
@@ -921,17 +1233,45 @@ if [[ "${TRADNEST_STEP:-}" == "nginx" ]]; then
   exit 0
 fi
 
+if [[ "${TRADNEST_STEP:-}" == "admin" ]]; then
+  log "Create/reset platform superadmin users (no rebuild)"
+  wait_for_api_health
+  ensure_platform_admin
+  ensure_israel_region
+  ensure_published_products_on_default_channel
+  ensure_storefront_revalidate
+  start_tradnest_api
+  wait_for_api_health
+  ensure_default_offer_stock
+  ensure_default_seller_shipping
+  bust_storefront_catalog_cache
+  echo "API:            $PUBLIC_ORIGIN/health"
+  echo "Storefront:     $PUBLIC_ORIGIN/"
+  echo "Admin:          $PUBLIC_ORIGIN/app"
+  echo "Stores:         $PUBLIC_ORIGIN/dashboard/"
+  echo "Vendor:         $PUBLIC_ORIGIN/seller/"
+  echo "Superadmin:     superadmin@aztrade.il"
+  echo "Password:       ${TRADNEST_ADMIN_PASSWORD:-supersecret}"
+  echo "Also:           rafat@tradnest.il / ${TRADNEST_ADMIN_PASSWORD:-supersecret}"
+  echo "HEAD: $(git -C "$DEPLOY_DIR" rev-parse --short HEAD)"
+  exit 0
+fi
+
 if [[ "${TRADNEST_STEP:-}" == "seed" ]]; then
   ensure_platform_admin
+  ensure_israel_region
   ensure_product_id_columns
   ensure_http_session_cookies
+  build_mercur_core
   write_api_unit
   start_tradnest_api
   wait_for_api_health
   verify_admin_session_cookie
   verify_admin_products
   log "Seeding Israel / Hebrew demo catalog"
-  ( cd "$DEPLOY_DIR/apps/api" && bunx medusa exec ./src/scripts/seed-israel-he.ts )
+  medusa_cli exec ./src/scripts/seed-israel-he.ts
+  ensure_published_products_on_default_channel
+  bust_storefront_catalog_cache
   exit 0
 fi
 
@@ -951,16 +1291,16 @@ if [[ -n "$OLD_ENV" ]]; then
 else
   touch "$API_ENV"
 fi
+ensure_local_database
 
 upsert "$API_ENV" PORT "$API_PORT"
-upsert "$API_ENV" NODE_ENV production
+upsert "$API_ENV" NODE_ENV development
 upsert "$API_ENV" STORE_CORS "$PUBLIC_ORIGIN,http://127.0.0.1:$STORE_PORT"
 upsert "$API_ENV" ADMIN_CORS "$PUBLIC_ORIGIN,http://127.0.0.1:9000"
 upsert "$API_ENV" VENDOR_CORS "$PUBLIC_ORIGIN"
 upsert "$API_ENV" AUTH_CORS "$PUBLIC_ORIGIN,http://127.0.0.1:9000,http://127.0.0.1:7001,http://127.0.0.1:7002"
 upsert "$API_ENV" FILE_BACKEND_URL "${PUBLIC_ORIGIN}/static"
 upsert "$API_ENV" MERCUR_VENDOR_URL "${PUBLIC_ORIGIN}/seller/"
-upsert "$API_ENV" STOREFRONT_REVALIDATE_URL "$PUBLIC_ORIGIN"
 grep -q '^JWT_SECRET=' "$API_ENV" || upsert "$API_ENV" JWT_SECRET supersecret
 grep -q '^COOKIE_SECRET=' "$API_ENV" || upsert "$API_ENV" COOKIE_SECRET supersecret
 grep -q '^REDIS_URL=' "$API_ENV" || upsert "$API_ENV" REDIS_URL redis://127.0.0.1:6379
@@ -985,17 +1325,19 @@ upsert "$STORE_ENV" NEXT_PUBLIC_SITE_NAME Tradnest
 upsert "$STORE_ENV" NEXT_PUBLIC_SITE_DESCRIPTION "Tradnest B2B wholesale marketplace"
 upsert "$STORE_ENV" NEXT_PUBLIC_VENDOR_URL "${PUBLIC_ORIGIN}/seller/"
 upsert "$STORE_ENV" REVALIDATE_SECRET "$(grep -E '^STOREFRONT_REVALIDATE_SECRET=' "$API_ENV" | cut -d= -f2- || echo supersecret)"
-ensure_storefront_publishable_key
+ensure_storefront_revalidate
 
 export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=3072}"
+export BUN_INSTALL_CACHE_DIR="${BUN_INSTALL_CACHE_DIR:-/root/.bun/install/cache}"
+mkdir -p "$BUN_INSTALL_CACHE_DIR"
 
 log "bun install (monorepo)"
 cd "$DEPLOY_DIR"
 bun install
 
-log "Build workspace packages (cli before core, plus storefront deps)"
+log "Build workspace packages (cli before core)"
 cd "$DEPLOY_DIR"
-bunx turbo run build --filter=@mercurjs/core... --filter=@mercurjs/storefront... --filter=@mercurjs/client...
+bunx turbo run build --filter=@mercurjs/core... --filter=@mercurjs/client...
 build_vendor_spa
 build_marketplace_admin
 
@@ -1005,8 +1347,8 @@ cd "$DEPLOY_DIR/apps/api"
 # define those links; an unattended "select all" would DELETE them.
 # --skip-links runs module migrations only (including quote_request).
 # --execute-safe then creates Mercur's new link tables and ignores deletes.
-bunx medusa db:migrate --skip-links
-bunx medusa db:sync-links --execute-safe
+medusa_cli db:migrate --skip-links
+medusa_cli db:sync-links --execute-safe
 ensure_product_id_columns
 
 build_admin_dashboard
@@ -1036,8 +1378,16 @@ if command -v pm2 >/dev/null; then
 fi
 
 start_tradnest_api
-sleep 5
+wait_for_api_health
 ensure_platform_admin
+ensure_israel_region
+ensure_published_products_on_default_channel
+ensure_storefront_revalidate
+ensure_default_offer_stock
+ensure_default_seller_shipping
+ensure_storefront_publishable_key
+log "Build storefront after publishable key is in .env"
+( cd "$DEPLOY_DIR/apps/storefront" && bun run build )
 write_storefront_unit
 write_vendor_unit
 write_marketplace_admin_unit

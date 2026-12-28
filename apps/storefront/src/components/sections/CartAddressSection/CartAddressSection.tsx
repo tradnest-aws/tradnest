@@ -53,7 +53,7 @@ export const CartAddressSection = ({
 
   useEffect(() => {
     if (message === "success") {
-      router.replace(`${pathname}?step=delivery`)
+      router.replace(`${pathname}?step=payment`)
     }
   }, [message, pathname, router])
 
@@ -135,7 +135,7 @@ export const CartAddressSection = ({
           </div>
         )}
         {isAddress && !searchParams.get("step") && (
-          <LocalizedClientLink href="/checkout?step=delivery">
+          <LocalizedClientLink href="/checkout?step=payment">
             <Button className="mt-6" variant="tonal">
               {t.continueDelivery}
             </Button>

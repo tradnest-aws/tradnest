@@ -17,8 +17,8 @@ const Review = ({ cart }: { cart: any }) => {
       .filter(Boolean)
   ).size;
   const allSellersHaveShipping =
-    cart.shipping_methods.length > 0 &&
-    cart.shipping_methods.length >= cartSellerCount;
+    (cart.shipping_methods?.length ?? 0) > 0 &&
+    (cart.shipping_methods?.length ?? 0) >= cartSellerCount;
 
   const previousStepsCompleted =
     cart.shipping_address &&

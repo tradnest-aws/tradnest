@@ -1,6 +1,7 @@
 export * from "./assert-single-seller-offer"
 export * from "./add-offer-prices"
 export * from "./create-offers"
+export * from "./link-stock-locations-to-sales-channel"
 export * from "./delete-offers"
 export * from "./ensure-variant-price-sets"
 export * from "./remove-offer-prices"

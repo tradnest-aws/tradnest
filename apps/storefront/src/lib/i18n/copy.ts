@@ -27,6 +27,13 @@ const en = {
   becomeBusinessOwner: "Join as a business owner",
   privacy: "Privacy policy",
   terms: "Terms & conditions",
+  buyerTermsPageTitle: "Buyer terms",
+  buyerTermsAgreeBefore: "I agree on behalf of the business to the ",
+  buyerTermsLink: "AZ TRADE buyer terms",
+  buyerTermsAgreeAfter:
+    " and authorize transmitting this order to the wholesaler under those terms.",
+  buyerTermsAgreeCta: "I agree",
+  placeOrder: "Place order",
   login: "Log in",
   logout: "Log out",
   createBuyerAccount: "Create buyer account",
@@ -112,7 +119,7 @@ const en = {
   shippingAddress: "Shipping address",
   edit: "Edit",
   save: "Save",
-  continueDelivery: "Continue to delivery",
+  continueDelivery: "Continue to payment",
   payment: "Payment",
   paymentMethod: "Payment method",
   paymentDetails: "Payment details",
@@ -304,6 +311,13 @@ const he: typeof en = {
   becomeBusinessOwner: "להצטרף כבעל עסק",
   privacy: "מדיניות פרטיות",
   terms: "תנאי שימוש",
+  buyerTermsPageTitle: "תקנון ותנאי שימוש לקניינים",
+  buyerTermsAgreeBefore: "אני מסכים/ה בשם העסק ל",
+  buyerTermsLink: "תקנון הקנייני",
+  buyerTermsAgreeAfter:
+    " של AZ TRADE ומאשר/ת לשדר לסיטונאי את ההזמנה בתנאים המפורטים בה.",
+  buyerTermsAgreeCta: "אני מסכים/ה",
+  placeOrder: "Place order",
   login: "כניסה",
   logout: "יציאה",
   createBuyerAccount: "פתיחת חשבון רוכש",
@@ -385,7 +399,7 @@ const he: typeof en = {
   shippingAddress: "כתובת למשלוח",
   edit: "עריכה",
   save: "שמירה",
-  continueDelivery: "המשך למשלוח",
+  continueDelivery: "המשך לתשלום",
   payment: "תשלום",
   paymentMethod: "אמצעי תשלום",
   paymentDetails: "פרטי תשלום",
@@ -557,4 +571,5 @@ const he: typeof en = {
 
 export type StorefrontCopy = typeof en
 
-export const getCopy = (_locale: string): StorefrontCopy => he
+export const getCopy = (locale: string): StorefrontCopy =>
+  locale.toLowerCase().startsWith("en") ? en : he

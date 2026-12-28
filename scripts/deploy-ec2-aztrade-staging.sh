@@ -8,12 +8,14 @@
 #   AWS_PROFILE=tradnest ./scripts/deploy-ec2-aztrade-staging.sh inspect
 #   AWS_PROFILE=tradnest ./scripts/deploy-ec2-aztrade-staging.sh deploy
 #   AWS_PROFILE=tradnest ./scripts/deploy-ec2-aztrade-staging.sh cutover
+#   AWS_PROFILE=tradnest ./scripts/deploy-ec2-aztrade-staging.sh admin
 #
 # `deploy` clones/updates the tree at /opt/tradnest and does not rewrite nginx.
 # `cutover` builds API + storefront, reuses DATABASE_URL if one exists on the
-# box, and switches nginx. First time on a fresh instance: inspect, then
-# deploy, then cutover. If SSM is not Online: ensure-ssm, or open-ssh and
-# rerun with TRADNEST_SSH_HOST / TRADNEST_SSH_KEY.
+# box, and switches nginx. First time on a fresh Amazon Linux 2023 box:
+# inspect (blank is ok), open-http, deploy, then cutover. Cutover installs
+# nginx, Postgres, Redis, and bun. If SSM is not Online: ensure-ssm, or
+# open-ssh and rerun with TRADNEST_SSH_HOST / TRADNEST_SSH_KEY (ec2-user).
 #
 # Optional env:
 #   AWS_REGION                 default: probe common regions for the instance
@@ -21,7 +23,7 @@
 #   TRADNEST_BRANCH            default: cursor/aztrade-b2b-storefront
 #   TRADNEST_PUBLIC_IP         default: looked up from the instance
 #   TRADNEST_DEPLOY_DIR        default: /opt/tradnest
-#   TRADNEST_SSH_HOST          ubuntu@<ip> if SSM is unavailable
+#   TRADNEST_SSH_HOST          ec2-user@<ip> if SSM is unavailable
 #   TRADNEST_SSH_KEY           path to the instance key pair .pem
 set -euo pipefail
 
@@ -107,8 +109,9 @@ resolve_public_ip() {
 
 if [[ "$ACTION" != "inspect" && "$ACTION" != "deploy" && "$ACTION" != "cutover" \
    && "$ACTION" != "nginx" && "$ACTION" != "api" && "$ACTION" != "seed" \
-   && "$ACTION" != "ensure-ssm" && "$ACTION" != "open-ssh" ]]; then
-  echo "Usage: $0 inspect|deploy|cutover|nginx|api|seed|ensure-ssm|open-ssh" >&2
+   && "$ACTION" != "admin" \
+   && "$ACTION" != "ensure-ssm" && "$ACTION" != "open-ssh" && "$ACTION" != "open-http" ]]; then
+  echo "Usage: $0 inspect|deploy|cutover|nginx|api|seed|admin|ensure-ssm|open-ssh|open-http" >&2
   exit 1
 fi
 

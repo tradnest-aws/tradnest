@@ -2,6 +2,7 @@
 
 import { HttpTypes } from '@medusajs/types';
 
+import { decodeSellerHandle } from '@/lib/helpers/seller-handle';
 import { sortProducts } from '@/lib/helpers/sort-products';
 import { SortOptions } from '@/types/product';
 
@@ -101,6 +102,9 @@ export const listProducts = async ({
     return { response: { products: [], count: 0 }, nextPage: null };
   }
 
+  const handles = queryParams?.handle?.map((value) => decodeSellerHandle(value));
+  const byHandle = Boolean(handles?.length);
+
   return (
     sdk.store.products.query({
       category_id,
@@ -110,10 +114,14 @@ export const listProducts = async ({
       region_id: region.id,
       fields: PRODUCT_LIST_FIELDS,
       ...queryParams,
+      ...(handles ? { handle: handles } : {}),
       fetchOptions: {
         headers: { ...(await getAuthHeaders()) },
-        cache: 'force-cache',
-        next: getGlobalCacheOptions(CACHE_TAGS.products),
+        cache: byHandle ? 'no-store' : 'force-cache',
+        next: getGlobalCacheOptions(
+          CACHE_TAGS.products,
+          handles?.[0] ? CACHE_TAGS.product(handles[0]) : undefined
+        ),
       },
     } as never) as unknown as Promise<{ products: HttpTypes.StoreProduct[]; count: number }>
   )
