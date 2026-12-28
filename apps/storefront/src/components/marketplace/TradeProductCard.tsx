@@ -4,6 +4,7 @@ import Image from "next/image"
 
 import LocalizedClientLink from "@/components/molecules/LocalizedLink/LocalizedLink"
 import { sellerInitials, type MarketListing } from "@/lib/catalog/market-listing"
+import { sessionRequiredLoginPath } from "@/lib/helpers/login-chooser"
 import { convertToLocale } from "@/lib/helpers/money"
 import { getMarketCopy } from "@/lib/i18n/market-copy"
 import { moneyLocale, type StorefrontLanguage } from "@/lib/i18n/language"
@@ -42,7 +43,7 @@ export function TradeProductCard({
       : listing.stock > 0
         ? t.inStock(listing.stock)
         : t.outOfStock
-  const priceHref = isLoggedIn ? "/user/settings" : "/login?sessionRequired=true"
+  const priceHref = isLoggedIn ? "/user/settings" : sessionRequiredLoginPath
 
   return (
     <article className={`market-product-card ${className}`.trim()} data-testid="offer-card" data-offer-id={listing.offerId}>

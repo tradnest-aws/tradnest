@@ -18,7 +18,6 @@ export function MarketHeader({
   language,
   locale,
   isLoggedIn,
-  businessConnected,
   categories,
 }: {
   language: StorefrontLanguage
@@ -52,7 +51,6 @@ export function MarketHeader({
   }, [mobileOpen, megaOpen])
   const [query, setQuery] = useState("")
   const count = cart?.items?.reduce((total, item) => total + (item.quantity || 0), 0) ?? 0
-  const accountHref = businessConnected ? "/user" : isLoggedIn ? "/user/settings" : "/login"
 
   const search = (event: FormEvent) => {
     event.preventDefault()
@@ -87,11 +85,11 @@ export function MarketHeader({
               </select>
             </label>
             <i />
-            <LocalizedClientLink href="/register">{t.join}</LocalizedClientLink>
-            <i />
-            <LocalizedClientLink href={accountHref}>
-              {businessConnected ? t.account : t.connect}
+            <LocalizedClientLink href={JOIN_AS_SELLER_PATH}>
+              {t.joinAsVendor}
             </LocalizedClientLink>
+            <i />
+            <LocalizedClientLink href="/register">{t.joinAsBuyer}</LocalizedClientLink>
           </div>
         </div>
         <div className="market-header">
@@ -151,7 +149,8 @@ export function MarketHeader({
           <LocalizedClientLink href="/#top-categories">{t.buyCategory}</LocalizedClientLink>
           <LocalizedClientLink href="/sellers">{t.topSuppliers}</LocalizedClientLink>
           <LocalizedClientLink href="/categories">{t.lowMinimums}</LocalizedClientLink>
-          <LocalizedClientLink href={JOIN_AS_SELLER_PATH}>{t.sell}</LocalizedClientLink>
+          <LocalizedClientLink href={JOIN_AS_SELLER_PATH}>{t.joinAsVendor}</LocalizedClientLink>
+          <LocalizedClientLink href="/register">{t.joinAsBuyer}</LocalizedClientLink>
           <span>{t.buyerProtection}</span>
         </nav>
         {megaOpen ? (

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { useCartContext } from "@/components/providers"
 import { isSingleSellerCartError } from "@/lib/helpers/single-seller-cart"
 import { localizeHref } from "@/lib/helpers/locale-path"
+import { sessionRequiredLoginPath } from "@/lib/helpers/login-chooser"
 import { getMarketCopy } from "@/lib/i18n/market-copy"
 import type { StorefrontLanguage } from "@/lib/i18n/language"
 import { toast } from "@/lib/helpers/toast"
@@ -34,7 +35,7 @@ export function useSupplierCart({
 
   const gate = () => {
     if (!isLoggedIn) {
-      router.push(localizeHref("/login?sessionRequired=true", locale))
+      router.push(localizeHref(sessionRequiredLoginPath, locale))
       return false
     }
     if (!businessConnected) {
@@ -61,7 +62,7 @@ export function useSupplierCart({
     } catch (error) {
       const message = error instanceof Error ? error.message : ""
       if (message.includes("LOGIN_REQUIRED")) {
-        router.push(localizeHref("/login?sessionRequired=true", locale))
+        router.push(localizeHref(sessionRequiredLoginPath, locale))
         return
       }
       toast.error({

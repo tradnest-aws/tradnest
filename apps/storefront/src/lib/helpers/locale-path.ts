@@ -3,6 +3,8 @@ import { DEFAULT_STOREFRONT_LOCALE } from "@/lib/i18n/copy"
 export const JOIN_AS_SELLER_PATH = "/join-as-seller"
 export const SELLER_LOGIN_PATH = "/seller/login"
 export const SELLER_REGISTER_PATH = "/seller/register"
+export const LOGIN_CHOOSER_PATH = "/login"
+export const BUYER_LOGIN_PATH = "/login/buyer"
 
 export const isVendorPanelPath = (path: string) =>
   path === "/seller" || path.startsWith("/seller/")

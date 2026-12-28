@@ -10,6 +10,7 @@ import { RequestQuoteModal } from "@/components/organisms/RequestQuoteModal/Requ
 import { useCartContext, useSession } from "@/components/providers"
 import { getOfferAmount, getOfferCurrency, getOfferStock, type StoreOffer } from "@/lib/helpers/buybox"
 import { storefrontMediaSrc } from "@/lib/helpers/media-src"
+import { sessionRequiredLoginPath } from "@/lib/helpers/login-chooser"
 import { convertToLocale } from "@/lib/helpers/money"
 import { cn } from "@/lib/utils"
 import { useCopy } from "@/lib/i18n/useCopy"
@@ -142,7 +143,7 @@ export const OfferCard = ({
             variant="tonal"
             onClick={() => {
               if (!buyer) {
-                router.push("/login?sessionRequired=true")
+                router.push(sessionRequiredLoginPath)
                 return
               }
               setIsQuoteOpen(true)

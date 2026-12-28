@@ -2,6 +2,7 @@
 
 import LocalizedClientLink from "@/components/molecules/LocalizedLink/LocalizedLink"
 import { sellerInitials } from "@/lib/catalog/market-listing"
+import { sessionRequiredLoginPath } from "@/lib/helpers/login-chooser"
 import { convertToLocale } from "@/lib/helpers/money"
 import { getMarketCopy } from "@/lib/i18n/market-copy"
 import { moneyLocale, type StorefrontLanguage } from "@/lib/i18n/language"
@@ -55,7 +56,7 @@ export function TradeBuyBox({
       : null
   const unit = packSize && packSize > 1 ? t.caseOf(packSize) : t.inStock(Math.max(stock, 0))
   const availability = stock > 5 ? t.ready : stock > 0 ? t.lowStock : t.outOfStock
-  const lockedHref = isLoggedIn ? "/user/settings" : "/login?sessionRequired=true"
+  const lockedHref = isLoggedIn ? "/user/settings" : sessionRequiredLoginPath
 
   return (
     <>

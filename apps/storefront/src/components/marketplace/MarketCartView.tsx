@@ -8,6 +8,7 @@ import LocalizedClientLink from "@/components/molecules/LocalizedLink/LocalizedL
 import { useCartContext } from "@/components/providers"
 import { activateOpenOrder, discardOpenOrder } from "@/lib/data/cart"
 import { sellerInitials } from "@/lib/catalog/market-listing"
+import { sessionRequiredLoginPath } from "@/lib/helpers/login-chooser"
 import { convertToLocale } from "@/lib/helpers/money"
 import type { ParkedOrderSummary } from "@/lib/helpers/open-orders"
 import { getMarketCopy } from "@/lib/i18n/market-copy"
@@ -212,7 +213,7 @@ export function MarketCartView({
                     ? "/checkout?step=address"
                     : isLoggedIn
                       ? "/user/settings"
-                      : "/login?sessionRequired=true"
+                      : sessionRequiredLoginPath
                 }
                 className="primary-button"
                 data-testid="checkout-active-order"
