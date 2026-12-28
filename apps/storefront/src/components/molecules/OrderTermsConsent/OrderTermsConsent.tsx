@@ -81,18 +81,20 @@ export function OrderTermsConsent({
           heading={t.buyerTermsPageTitle}
           onClose={() => setOpen(false)}
           data-testid="buyer-terms-modal"
+          footer={
+            <div className="px-4 py-3">
+              <Button
+                className="w-full"
+                onClick={agree}
+                data-testid="buyer-terms-agree"
+              >
+                {t.buyerTermsAgreeCta}
+              </Button>
+            </div>
+          }
         >
-          <div className="px-4">
+          <div className="px-4 pb-4">
             <BuyerTermsDocument showTitle={false} />
-          </div>
-          <div className="sticky bottom-0 border-t bg-white px-4 py-3">
-            <Button
-              className="w-full"
-              onClick={agree}
-              data-testid="buyer-terms-agree"
-            >
-              {t.buyerTermsAgreeCta}
-            </Button>
           </div>
         </Modal>
       ) : null}
