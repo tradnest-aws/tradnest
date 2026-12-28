@@ -85,7 +85,7 @@ export function OrderTermsConsent({
           <div className="px-4">
             <BuyerTermsDocument showTitle={false} />
           </div>
-          <div className="sticky bottom-0 border-t bg-primary px-4 py-3">
+          <div className="sticky bottom-0 border-t bg-white px-4 py-3">
             <Button
               className="w-full"
               onClick={agree}
