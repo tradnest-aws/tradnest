@@ -1,14 +1,16 @@
 "use client"
 
 import ErrorMessage from "@/components/molecules/ErrorMessage/ErrorMessage"
+import { OrderTermsConsent } from "@/components/molecules/OrderTermsConsent/OrderTermsConsent"
 import { isManual, isStripe } from "../../../lib/constants"
 import { placeOrder } from "@/lib/data/cart"
+import { isPlaceOrderEnabled } from "@/lib/helpers/buyer-terms-consent"
+import { DEFAULT_STOREFRONT_LOCALE, getCopy } from "@/lib/i18n/copy"
 import { HttpTypes } from "@medusajs/types"
 import { useElements, useStripe } from "@stripe/react-stripe-js"
+import { useParams } from "next/navigation"
 import React, { useEffect, useState } from "react"
 import { Button } from "@/components/atoms"
-import { orderErrorFormatter } from "@/lib/helpers/order-error-formatter"
-import { toast } from "@/lib/helpers/toast"
 
 type PaymentButtonProps = {
   cart: HttpTypes.StoreCart
@@ -19,35 +21,58 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
   cart,
   "data-testid": dataTestId,
 }) => {
+  const [acceptedTerms, setAcceptedTerms] = useState(false)
   const notReady =
     !cart ||
     !cart.shipping_address ||
     !cart.billing_address ||
     !cart.email ||
     (cart.shipping_methods?.length ?? 0) < 1
+  const canSubmit = isPlaceOrderEnabled(!notReady, acceptedTerms)
 
   const paymentSession = cart.payment_collection?.payment_sessions?.[0]
 
-  switch (true) {
-    case isStripe(paymentSession?.provider_id):
-      return (
-        <StripePaymentButton
-          notReady={notReady}
-          cart={cart}
-          data-testid={dataTestId}
+  const action = (() => {
+    switch (true) {
+      case isStripe(paymentSession?.provider_id):
+        return (
+          <StripePaymentButton
+            notReady={!canSubmit}
+            cart={cart}
+            data-testid={dataTestId}
+          />
+        )
+      case isManual(paymentSession?.provider_id):
+        return (
+          <ManualTestPaymentButton
+            notReady={!canSubmit}
+            data-testid={dataTestId}
+          />
+        )
+      default:
+        return (
+          <Button disabled className="w-full">
+            Select a payment method
+          </Button>
+        )
+    }
+  })()
+
+  const showConsent =
+    isStripe(paymentSession?.provider_id) ||
+    isManual(paymentSession?.provider_id)
+
+  return (
+    <>
+      {showConsent ? (
+        <OrderTermsConsent
+          accepted={acceptedTerms}
+          onAcceptedChange={setAcceptedTerms}
         />
-      )
-    case isManual(paymentSession?.provider_id):
-      return (
-        <ManualTestPaymentButton notReady={notReady} data-testid={dataTestId} />
-      )
-    default:
-      return (
-        <Button disabled className="w-full">
-          Select a payment method
-        </Button>
-      )
-  }
+      ) : null}
+      {action}
+    </>
+  )
 }
 
 const StripePaymentButton = ({
@@ -59,6 +84,11 @@ const StripePaymentButton = ({
   notReady: boolean
   "data-testid"?: string
 }) => {
+  const params = useParams()
+  const locale =
+    (typeof params?.locale === "string" ? params.locale : params?.locale?.[0]) ||
+    DEFAULT_STOREFRONT_LOCALE
+  const t = getCopy(locale)
   const [submitting, setSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [disabled, setDisabled] = useState(true)
@@ -157,7 +187,7 @@ const StripePaymentButton = ({
         loading={submitting}
         className="w-full"
       >
-        Place order
+        {t.placeOrder}
       </Button>
       <ErrorMessage
         error={errorMessage}
@@ -168,6 +198,11 @@ const StripePaymentButton = ({
 }
 
 const ManualTestPaymentButton = ({ notReady }: { notReady: boolean }) => {
+  const params = useParams()
+  const locale =
+    (typeof params?.locale === "string" ? params.locale : params?.locale?.[0]) ||
+    DEFAULT_STOREFRONT_LOCALE
+  const t = getCopy(locale)
   const [submitting, setSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
@@ -200,7 +235,7 @@ const ManualTestPaymentButton = ({ notReady }: { notReady: boolean }) => {
         className="w-full"
         loading={submitting}
       >
-        Place order
+        {t.placeOrder}
       </Button>
       <ErrorMessage
         error={errorMessage}

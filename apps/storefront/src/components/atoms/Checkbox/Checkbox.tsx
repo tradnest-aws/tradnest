@@ -41,6 +41,7 @@ export function Checkbox({
             "w-[20px] h-[20px] opacity-0 cursor-pointer",
             props.disabled && "cursor-default"
           )}
+          checked={checked}
           data-testid={dataTestId ?? 'checkbox'}
           {...props}
         />

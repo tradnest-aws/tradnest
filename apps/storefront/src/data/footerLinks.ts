@@ -10,7 +10,7 @@ const links = {
     { key: 'aboutTradnest' as const, path: '/' },
     { key: 'becomeSupplier' as const, path: '/join-as-seller' },
     { key: 'privacy' as const, path: '#' },
-    { key: 'terms' as const, path: '#' },
+    { key: 'terms' as const, path: '/terms' },
   ],
   connect: [
     { label: 'LinkedIn', path: 'https://linkedin.com' },
