@@ -1,10 +1,15 @@
 "use client"
 
-import { Checkbox } from "@/components/atoms"
-import LocalizedClientLink from "@/components/molecules/LocalizedLink/LocalizedLink"
-import { BUYER_TERMS_PATH } from "@/data/buyer-terms"
-import { DEFAULT_STOREFRONT_LOCALE, getCopy } from "@/lib/i18n/copy"
+import { useState } from "react"
 import { useParams } from "next/navigation"
+
+import { Button, Checkbox } from "@/components/atoms"
+import { BuyerTermsDocument } from "@/components/molecules/BuyerTermsDocument/BuyerTermsDocument"
+import LocalizedClientLink from "@/components/molecules/LocalizedLink/LocalizedLink"
+import { Modal } from "@/components/molecules/Modal/Modal"
+import { BUYER_TERMS_PATH } from "@/data/buyer-terms"
+import { termsCheckboxIntent } from "@/lib/helpers/buyer-terms-consent"
+import { DEFAULT_STOREFRONT_LOCALE, getCopy } from "@/lib/i18n/copy"
 
 type OrderTermsConsentProps = {
   accepted: boolean
@@ -20,6 +25,19 @@ export function OrderTermsConsent({
     (typeof params?.locale === "string" ? params.locale : params?.locale?.[0]) ||
     DEFAULT_STOREFRONT_LOCALE
   const t = getCopy(locale)
+  const [open, setOpen] = useState(false)
+  const [hasOpenedTerms, setHasOpenedTerms] = useState(false)
+
+  const openTerms = () => {
+    setHasOpenedTerms(true)
+    setOpen(true)
+  }
+
+  const agree = () => {
+    setHasOpenedTerms(true)
+    onAcceptedChange(true)
+    setOpen(false)
+  }
 
   return (
     <div
@@ -28,7 +46,18 @@ export function OrderTermsConsent({
     >
       <Checkbox
         checked={accepted}
-        onChange={(event) => onAcceptedChange(event.target.checked)}
+        onChange={(event) => {
+          const intent = termsCheckboxIntent(accepted, hasOpenedTerms)
+          if (event.target.checked) {
+            if (intent === "open") {
+              openTerms()
+              return
+            }
+            onAcceptedChange(true)
+            return
+          }
+          onAcceptedChange(false)
+        }}
         data-testid="buyer-terms-checkbox"
         aria-required
       />
@@ -36,15 +65,37 @@ export function OrderTermsConsent({
         {t.buyerTermsAgreeBefore}
         <LocalizedClientLink
           href={BUYER_TERMS_PATH}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="underline underline-offset-2"
+          className="text-blue-600 underline underline-offset-2"
           data-testid="buyer-terms-link"
+          onClick={(event) => {
+            event.preventDefault()
+            openTerms()
+          }}
         >
           {t.buyerTermsLink}
         </LocalizedClientLink>
         {t.buyerTermsAgreeAfter}
       </p>
+      {open ? (
+        <Modal
+          heading={t.buyerTermsPageTitle}
+          onClose={() => setOpen(false)}
+          data-testid="buyer-terms-modal"
+        >
+          <div className="px-4">
+            <BuyerTermsDocument showTitle={false} />
+          </div>
+          <div className="sticky bottom-0 border-t bg-primary px-4 py-3">
+            <Button
+              className="w-full"
+              onClick={agree}
+              data-testid="buyer-terms-agree"
+            >
+              {t.buyerTermsAgreeCta}
+            </Button>
+          </div>
+        </Modal>
+      ) : null}
     </div>
   )
 }

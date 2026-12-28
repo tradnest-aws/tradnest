@@ -32,6 +32,7 @@ const en = {
   buyerTermsLink: "AZ TRADE buyer terms",
   buyerTermsAgreeAfter:
     " and authorize transmitting this order to the wholesaler under those terms.",
+  buyerTermsAgreeCta: "I agree",
   placeOrder: "Place order",
   login: "Log in",
   logout: "Log out",
@@ -315,6 +316,7 @@ const he: typeof en = {
   buyerTermsLink: "תקנון הקנייני",
   buyerTermsAgreeAfter:
     " של AZ TRADE ומאשר/ת לשדר לסיטונאי את ההזמנה בתנאים המפורטים בה.",
+  buyerTermsAgreeCta: "אני מסכים/ה",
   placeOrder: "Place order",
   login: "כניסה",
   logout: "יציאה",

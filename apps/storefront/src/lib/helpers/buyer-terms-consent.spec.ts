@@ -2,12 +2,18 @@ import { test, expect } from "bun:test"
 
 import { BUYER_TERMS_PATH, buyerTermsSections, buyerTermsTitle } from "../../data/buyer-terms"
 
-import { isPlaceOrderEnabled } from "./buyer-terms-consent"
+import { isPlaceOrderEnabled, termsCheckboxIntent } from "./buyer-terms-consent"
 
 test("Place order stays off until buyer terms are accepted", () => {
   expect(isPlaceOrderEnabled(true, false)).toBe(false)
   expect(isPlaceOrderEnabled(false, true)).toBe(false)
   expect(isPlaceOrderEnabled(true, true)).toBe(true)
+})
+
+test("checkbox opens terms until they have been viewed", () => {
+  expect(termsCheckboxIntent(false, false)).toBe("open")
+  expect(termsCheckboxIntent(false, true)).toBe("accept")
+  expect(termsCheckboxIntent(true, true)).toBe("clear")
 })
 
 test("buyer terms page publishes the uploaded תקנון", () => {
