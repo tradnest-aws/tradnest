@@ -3,6 +3,11 @@ export const isPlaceOrderEnabled = (
   termsAccepted: boolean
 ) => previousStepsReady && termsAccepted
 
+export const isRegisterEnabled = (
+  passwordValid: boolean,
+  termsAccepted: boolean
+) => passwordValid && termsAccepted
+
 export type TermsCheckboxIntent = "open" | "accept" | "clear"
 
 export const termsCheckboxIntent = (

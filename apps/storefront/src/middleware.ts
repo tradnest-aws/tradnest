@@ -40,7 +40,7 @@ const makeAuthRedirect = (
   req: NextRequest,
   reason: 'sessionRequired' | 'sessionExpired'
 ) => {
-  const redirectUrl = new URL('/login', `${publicOrigin(req)}/`);
+  const redirectUrl = new URL('/login/buyer', `${publicOrigin(req)}/`);
 
   redirectUrl.searchParams.set(reason, 'true');
 

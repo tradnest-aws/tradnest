@@ -21,6 +21,7 @@ import { RequestQuoteModal } from "@/components/organisms/RequestQuoteModal/Requ
 import { SellerDTO } from "@mercurjs/types"
 import { hasConnectedBusinessAccount } from "@/lib/helpers/business-account"
 import { cartHasAnotherSeller, isSingleSellerCartError } from "@/lib/helpers/single-seller-cart"
+import { sessionRequiredLoginPath } from "@/lib/helpers/login-chooser"
 import { toast } from "@/lib/helpers/toast"
 import { useCartContext } from "@/components/providers"
 import { useCopy } from "@/lib/i18n/useCopy"
@@ -121,7 +122,7 @@ export const ProductDetailsHeader = ({
 
   const handleAddToCart = async () => {
     if (!isLoggedIn) {
-      router.push("/login?sessionRequired=true")
+      router.push(sessionRequiredLoginPath)
       return
     }
     if (!winnerOffer || isAddToCartDisabled) return
@@ -162,7 +163,7 @@ export const ProductDetailsHeader = ({
     } catch (error) {
       const message = error instanceof Error ? error.message : ""
       if (message.includes("LOGIN_REQUIRED")) {
-        router.push("/login?sessionRequired=true")
+        router.push(sessionRequiredLoginPath)
         return
       }
       toast.error({
@@ -231,7 +232,7 @@ export const ProductDetailsHeader = ({
           variant="tonal"
           onClick={() => {
             if (!user) {
-              router.push("/login?sessionRequired=true")
+              router.push(sessionRequiredLoginPath)
               return
             }
             setIsQuoteOpen(true)

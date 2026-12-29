@@ -14,17 +14,26 @@ import { DEFAULT_STOREFRONT_LOCALE, getCopy } from "@/lib/i18n/copy"
 type OrderTermsConsentProps = {
   accepted: boolean
   onAcceptedChange: (accepted: boolean) => void
+  agreeBefore?: string
+  termsLink?: string
+  agreeAfter?: string
 }
 
 export function OrderTermsConsent({
   accepted,
   onAcceptedChange,
+  agreeBefore,
+  termsLink,
+  agreeAfter,
 }: OrderTermsConsentProps) {
   const params = useParams()
   const locale =
     (typeof params?.locale === "string" ? params.locale : params?.locale?.[0]) ||
     DEFAULT_STOREFRONT_LOCALE
   const t = getCopy(locale)
+  const before = agreeBefore ?? t.buyerTermsAgreeBefore
+  const linkLabel = termsLink ?? t.buyerTermsLink
+  const after = agreeAfter ?? t.buyerTermsAgreeAfter
   const [open, setOpen] = useState(false)
   const [hasOpenedTerms, setHasOpenedTerms] = useState(false)
 
@@ -62,7 +71,7 @@ export function OrderTermsConsent({
         aria-required
       />
       <p>
-        {t.buyerTermsAgreeBefore}
+        {before}
         <LocalizedClientLink
           href={BUYER_TERMS_PATH}
           className="text-blue-600 underline underline-offset-2"
@@ -72,9 +81,9 @@ export function OrderTermsConsent({
             openTerms()
           }}
         >
-          {t.buyerTermsLink}
+          {linkLabel}
         </LocalizedClientLink>
-        {t.buyerTermsAgreeAfter}
+        {after}
       </p>
       {open ? (
         <Modal
