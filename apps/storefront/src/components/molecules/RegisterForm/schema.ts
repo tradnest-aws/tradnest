@@ -33,7 +33,11 @@ export const registerFormSchema = z.object({
     .nonempty('נא להזין שם חברה')
     .max(120, 'שם החברה עד 120 תווים'),
   jobTitle: z.string().max(80, 'תפקיד עד 80 תווים').optional(),
-  taxId: z.string().max(40, 'ח.פ. / מע״מ עד 40 תווים').optional()
+  taxId: z
+    .string()
+    .trim()
+    .nonempty('נא להזין ח.פ. / מע״מ')
+    .max(40, 'ח.פ. / מע״מ עד 40 תווים')
 });
 
 export type RegisterFormData = z.infer<typeof registerFormSchema>;

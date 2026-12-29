@@ -8,8 +8,10 @@ import {
 import { Button } from "@/components/atoms"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { LabeledInput } from "@/components/cells"
+import { OrderTermsConsent } from "@/components/molecules/OrderTermsConsent/OrderTermsConsent"
 import { registerFormSchema, RegisterFormData } from "./schema"
 import { signup } from "@/lib/data/customer"
+import { isRegisterEnabled } from "@/lib/helpers/buyer-terms-consent"
 import { useState } from "react"
 import { Container } from "@medusajs/ui"
 import Link from "next/link"
@@ -57,9 +59,11 @@ const Form = () => {
     formState: { errors, isSubmitting },
   } = useFormContext<RegisterFormData>()
   const router = useRouter()
+  const [acceptedTerms, setAcceptedTerms] = useState(false)
+  const canRegister = isRegisterEnabled(passwordError.isValid, acceptedTerms)
 
   const submit = async (data: RegisterFormData) => {
-    if (!passwordError.isValid) {
+    if (!canRegister) {
       return
     }
 
@@ -71,7 +75,7 @@ const Form = () => {
     formData.append("phone", data.phone)
     formData.append("company_name", data.companyName)
     formData.append("job_title", data.jobTitle || "")
-    formData.append("tax_id", data.taxId || "")
+    formData.append("tax_id", data.taxId)
 
     const res = await signup(formData)
 
@@ -137,7 +141,7 @@ const Form = () => {
           <LabeledInput
             className="mb-4"
             label={t.taxId}
-            placeholder={t.optional}
+            placeholder={t.taxIdPlaceholder}
             error={errors.taxId as FieldError}
             data-testid="register-tax-id-input"
             {...register("taxId")}
@@ -176,9 +180,16 @@ const Form = () => {
             />
           </div>
 
+          <OrderTermsConsent
+            accepted={acceptedTerms}
+            onAcceptedChange={setAcceptedTerms}
+            agreeBefore={t.registerTermsAgreeBefore}
+            termsLink={t.registerTermsLink}
+            agreeAfter={t.registerTermsAgreeAfter}
+          />
           <Button
             className="w-full flex justify-center mt-8 uppercase"
-            disabled={isSubmitting}
+            disabled={!canRegister || isSubmitting}
             loading={isSubmitting}
             data-testid="register-submit-button"
           >
